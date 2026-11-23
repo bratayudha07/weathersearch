@@ -68,9 +68,11 @@ weathertrack/
 │   └── vite.config.ts           ← plugin Tailwind + proxy /api
 ├── design-system/weather-search/MASTER.md
 ├── docs/
-│   ├── REQUIREMENTS-1.md
-│   ├── weather-search-oop-dan-teknologi.md
-│   └── SETUP.md                 ← kenapa scaffold ini begini
+│   ├── README.md                ← indeks + aturan penempatan
+│   ├── panduan/                 ← langkah bertahap (backend.md, nanti frontend.md)
+│   ├── acuan/                   ← requirements, oop-dan-teknologi, setup
+│   ├── aset/                    ← diagram draw.io, PNG, PDF/PPTX
+│   └── progres/                 ← catatan kemajuan + pelajaran
 └── AGENTS.md                    ← aturan kerja untuk agent/kolaborator
 ```
 
@@ -110,8 +112,11 @@ utility biasa:
 
 | Dokumen | Isi |
 | --- | --- |
-| [`docs/PANDUAN-BACKEND.md`](docs/PANDUAN-BACKEND.md) | **Mulai di sini.** Panduan bertahap membangun backend untuk pemula |
-| [`docs/REQUIREMENTS-1.md`](docs/REQUIREMENTS-1.md) | Persyaratan fungsional/nonfungsional, rancangan sistem |
-| [`docs/weather-search-oop-dan-teknologi.md`](docs/weather-search-oop-dan-teknologi.md) | Class diagram, alur runtime, penjelasan OOP |
-| [`docs/SETUP.md`](docs/SETUP.md) | Alasan di balik struktur, penamaan, dan tooling |
+| [`docs/README.md`](docs/README.md) | Indeks seluruh dokumentasi + aturan penempatan berkas baru |
+| [`docs/panduan/backend.md`](docs/panduan/backend.md) | **Mulai di sini.** Panduan bertahap membangun backend untuk pemula |
+| [`docs/panduan/frontend.md`](docs/panduan/frontend.md) | Panduan bertahap membangun frontend React + Tailwind, termasuk diagram hubungan berkas (mermaid) |
+| [`docs/acuan/requirements.md`](docs/acuan/requirements.md) | Persyaratan fungsional/nonfungsional, rancangan sistem |
+| [`docs/acuan/oop-dan-teknologi.md`](docs/acuan/oop-dan-teknologi.md) | Class diagram, alur runtime, penjelasan OOP |
+| [`docs/acuan/setup.md`](docs/acuan/setup.md) | Alasan di balik struktur, penamaan, dan tooling |
+| [`docs/progres/README.md`](docs/progres/README.md) | Status pengerjaan backend per berkas |
 | [`design-system/weather-search/MASTER.md`](design-system/weather-search/MASTER.md) | Palet warna, tipografi, spesifikasi komponen |

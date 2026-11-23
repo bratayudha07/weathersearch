@@ -67,8 +67,9 @@ kamu adalah `weather_search.main:app`, bukan `main:app`.
 
 Dokumentasi FastAPI memakai `routers/` sebagai contoh, tapi secara eksplisit menyatakan
 penamaan itu bebas: *"the variable is called `router`, but you can name it however you
-want"*. Kita pakai `controllers/` supaya sejajar dengan `docs/REQUIREMENTS-1.md` dan
-`docs/weather-search-oop-dan-teknologi.md` yang menyebut `WeatherController`.
+want"*. Kita pakai `controllers/` supaya sejajar dengan
+[`requirements.md`](requirements.md) dan
+[`oop-dan-teknologi.md`](oop-dan-teknologi.md) yang menyebut `WeatherController`.
 
 Yang **wajib** ditiru dari dokumentasi FastAPI adalah bentuknya: satu package induk,
 `__init__.py` di **setiap** level, satu modul per kelompok endpoint, lalu

@@ -4,6 +4,10 @@ Panduan ini untuk **kamu yang baru mulai**. Tujuannya bukan menyerahkan kode jad
 tapi menuntun kamu menulisnya sendiri, satu langkah kecil setiap kali, dengan cara
 memastikan setiap langkah benar sebelum lanjut.
 
+> Bagian dari dokumentasi: [`docs/README.md`](../README.md) ·
+> Status pengerjaan: [`docs/progres/README.md`](../progres/README.md) ·
+> Lanjutan: [`docs/panduan/frontend.md`](frontend.md)
+
 Kalau di tengah jalan bingung, jangan improvisasi — lompat ke
 [Lampiran C](#lampiran-c-kalau-mentok), lalu kembali lagi.
 
@@ -614,9 +618,9 @@ Urutan commit yang enak dibaca orang lain (dan dosen):
 4. `feat: endpoint GET /api/weather`
 5. `test: tes service dengan fake client`
 
-Lalu berpindah ke frontend: `src/types/weather.ts` (tipe kontrak sekali saja), kemudian
-`WeatherSearchForm` → `CurrentWeatherCard` → `DailyWeatherList` → `WeatherApp` yang
-menyatukan semuanya.
+Lalu berpindah ke frontend: [`frontend.md`](frontend.md) memandu `src/types/weather.ts`
+(tipe kontrak sekali saja), kemudian `WeatherSearchForm` → `CurrentWeatherCard` →
+`DailyWeatherList` → `WeatherApp` yang menyatukan semuanya.
 
 ---
 
@@ -639,10 +643,12 @@ menyatukan semuanya.
 
 **Internal**
 
-- `docs/REQUIREMENTS-1.md` — persyaratan, nomor FR/NFR
-- `docs/weather-search-oop-dan-teknologi.md` — class diagram, alur runtime, penjelasan OOP
-- `docs/SETUP.md` — alasan struktur dan tooling
-- `AGENTS.md` — batas antar-lapisan dan aturan penamaan
+- [`../acuan/requirements.md`](../acuan/requirements.md) — persyaratan, nomor FR/NFR
+- [`../acuan/oop-dan-teknologi.md`](../acuan/oop-dan-teknologi.md) — class diagram, alur
+  runtime, penjelasan OOP
+- [`../acuan/setup.md`](../acuan/setup.md) — alasan struktur dan tooling
+- [`../../AGENTS.md`](../../AGENTS.md) — batas antar-lapisan dan aturan penamaan
+- [`../progres/README.md`](../progres/README.md) — status pengerjaan per berkas
 
 **Resmi**
 
@@ -659,7 +665,7 @@ menyatukan semuanya.
 1. **Baca ulang pesan error dari bawah**, lalu cari baris yang menyebut file milikmu.
 2. **Kecilkan masalah.** Jangan jalankan semua lapisan; uji satu bagian dengan blok
    `uv run python - <<'PY'` seperti di setiap langkah `✅ Cek`.
-3. **Pakai pembanding, jangan penyalinan.** `docs/weather-search-oop-dan-teknologi.md`
+3. **Pakai pembanding, jangan penyalinan.** [`../acuan/oop-dan-teknologi.md`](../acuan/oop-dan-teknologi.md)
    bagian 6.4 memuat kerangka kode lengkap. Buka, baca **satu method** yang kamu butuhkan,
    tutup dokumen, lalu tulis ulang dengan namamu sendiri. Menyalin seluruh file akan
    membuat kamu bingung saat ada bug — dan kode itu memang bukan tanpa celah (bagian

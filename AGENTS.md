@@ -29,7 +29,7 @@ npm run lint
 npx prettier --write .
 ```
 
-## Batas arsitektur (dari `docs/REQUIREMENTS-1.md`)
+## Batas arsitektur (dari `docs/acuan/requirements.md`)
 
 Arah dependensi hanya ke bawah: `controllers → services → clients`. `models` dipakai
 bersama.
@@ -90,11 +90,38 @@ Impor selalu dari modul asalnya, bukan lewat re-export `__init__.py`:
 ## Gaya
 
 - Komentar dan dokumentasi berbahasa Indonesia, mengikuti gaya
-  `docs/weather-search-oop-dan-teknologi.md` (kalimat utuh, bukan singkatan misterius).
+  `docs/acuan/oop-dan-teknologi.md` (kalimat utuh, bukan singkatan misterius).
 - Komentar menjelaskan **alasan**, bukan mengulang kode.
 - Frontend: tanpa titik koma, kutip tunggal (lihat `.prettierrc`), format dengan
   Prettier + plugin Tailwind.
 - Backend: `ruff` wajib bersih, line-length 100.
+- Dokumentasi baru mengikuti aturan penempatan di [`docs/README.md`](docs/README.md):
+  panduan per sisi di `docs/panduan/`, bahan acuan di `docs/acuan/`, berkas biner di
+  `docs/aset/`. Nama berkas huruf kecil dengan tanda hubung.
+
+## Catatan progres
+
+Kemajuan dan pelajaran dicatat di `docs/progres/`, terpisah dari panduan langkah:
+
+| Berkas | Isi |
+| --- | --- |
+| `README.md` | indeks + status keseluruhan — satu-satunya tempat status global |
+| `<lapisan>/README.md` | ringkasan satu lapisan: tanggung jawab, aturan, status, tautan |
+| `<lapisan>/<berkas>.md` | satu catatan per berkas kerja; nama modul tanpa `.py`, huruf kecil, tanda hubung |
+| `konsep.md` | istilah & perilaku library yang berulang, ditulis sekali |
+| `log-error.md` | error nyata: gejala → sebab → perbaikan; hanya bertambah |
+| `keputusan.md` | hal yang sengaja ditunda + kapan harus diputuskan |
+
+Aturan:
+
+1. Status ✅ hanya boleh kalau ada perintah yang benar-benar dijalankan dan lolos.
+   Status berdasarkan ingatan lebih berbahaya daripada status kosong.
+2. Catatan `<lapisan>/<berkas>.md` dibuat saat berkas kerjanya **mulai** dikerjakan. Boleh
+   disiapkan lebih awal sebagai catatan rencana, asalkan statusnya tetap ⬜ dan
+   isinya bukan kerangka kosong — jangan membuat belasan berkas tanpa isi.
+3. Jangan menduplikasi isi `AGENTS.md` (batas lapisan, penamaan) di catatan; tautkan.
+4. Siapa pun yang mendampingi (agent) memperbarui catatan ini setiap satu berkas
+   lolos verifikasi: status, bukti, dan pelajaran baru.
 
 ## Sebelum menyatakan selesai
 
@@ -105,3 +132,5 @@ Impor selalu dari modul asalnya, bukan lewat re-export `__init__.py`:
    membuktikan proxy masih hidup.
 4. Kalau mengubah dependency, sebutkan perintah `uv add`/`npm install` yang dijalankan
    agar lockfile ikut ter-commit.
+5. `docs/progres/README.md`, `README.md` lapisan terkait, dan catatan berkasnya sudah
+   diperbarui: status, bukti verifikasi, dan pelajaran baru.

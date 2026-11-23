@@ -1,0 +1,44 @@
+# Lapisan `services/`
+
+Tempat aturan bisnis: menerjemahkan `dict` mentah dari client menjadi objek model,
+dan memutuskan jendela tanggal mana yang diambil.
+
+## Status
+
+| Berkas | Status | Catatan |
+| --- | --- | --- |
+| `weather_service.py` | ⬜ | belum dibuat |
+
+## Aturan lapisan
+
+- Tidak boleh FastAPI, `HTTPException`, atau `httpx`.
+- Client **disuntikkan** lewat constructor, tidak dibuat di dalam method.
+  Ini yang membuat tes tanpa internet mungkin dilakukan.
+- Melempar `LocationNotFoundError` (kota tidak ada) atau `WeatherAPIError`
+  (penyedia gagal). Tidak menelan exception diam-diam.
+- **Tidak pernah** mengembalikan data contoh ketika API gagal.
+
+## Enam tahap `get_weather_report(city)`
+
+| Tahap | Yang dilakukan | Yang bisa salah |
+| --- | --- | --- |
+| 1 | `search_location(city)` | hasil kosong -> `LocationNotFoundError` |
+| 2 | bentuk `Location` | nama field beda |
+| 3 | `get_current_weather` -> `CurrentWeather` | `temperature_2m` lupa dipetakan |
+| 4 | hitung jendela tanggal | memakai tanggal server, bukan zona waktu lokasi |
+| 5 | `get_historical_weather` -> 7 `DailyWeather` | `zip` salah, jumlah hari bukan 7 |
+| 6 | susun `WeatherReport` | Pydantic menolak |
+
+## Tiga yang paling sering salah
+
+1. **Jendela tanggal ikut zona waktu lokasi.** `dt.datetime.now(ZoneInfo(tz)).date()`,
+   bukan `dt.date.today()`. Bentuknya: `start = hari ini - 7`, `end = hari ini - 1`.
+2. **`zip` mengambil kolom, bukan baris.** Archive API mengirim lima array paralel;
+   elemen ke-*i* milik hari yang sama.
+3. **Bungkus kegagalan bentuk data.** `ValidationError` / `KeyError` diubah menjadi
+   `WeatherAPIError`, jangan dibiarkan jadi 500 tanpa pesan.
+
+## Harus diputuskan sebelum menulis
+
+Letak modul pemetaan `weather_code -> condition` — lihat
+[`../../keputusan.md`](../../keputusan.md). `AGENTS.md` aturan 3 melarang duplikasi.
