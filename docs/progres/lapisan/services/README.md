@@ -18,6 +18,31 @@ dan memutuskan jendela tanggal mana yang diambil.
   (penyedia gagal). Tidak menelan exception diam-diam.
 - **Tidak pernah** mengembalikan data contoh ketika API gagal.
 
+## Metode
+
+### `__init__(self, api_client)`
+
+Menerima client dari luar, tidak membuatnya sendiri:
+
+```python
+def __init__(self, api_client) -> None:
+    self._api_client = api_client
+```
+
+Kenapa bukan `self._api_client = WeatherAPIClient()`? Karena tes nanti memberi client
+palsu yang menjawab tanpa internet. Satu baris ini yang membuat lapisan ini bisa diuji.
+
+### `get_weather_report(self, city: str) -> WeatherReport`
+
+Satu-satunya method publik.
+
+| Aspek | Isi |
+| --- | --- |
+| Masukan | nama kota, sudah divalidasi bentuknya oleh controller |
+| Keluaran | objek `WeatherReport`, bukan `dict` |
+| Gagal | `LocationNotFoundError` (kota tidak ada) atau `WeatherAPIError` (penyedia gagal / data tidak lengkap) |
+| Tidak pernah | mengembalikan `None` atau data contoh ketika gagal |
+
 ## Enam tahap `get_weather_report(city)`
 
 | Tahap | Yang dilakukan | Yang bisa salah |

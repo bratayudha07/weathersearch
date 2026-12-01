@@ -2,11 +2,15 @@
 
 # Weather Search --- Persyaratan dan Rancangan Sistem
 
-**Versi:** 1.0\
+**Versi:** 1.1\
 **Status:** Draft rancangan\
 **Backend:** Python + FastAPI\
 **Sumber data:** Open-Meteo\
 **Bahasa dokumentasi:** Indonesia
+
+**Riwayat versi:** 1.0 — ruang lingkup awal. 1.1 — menambah CRUD daftar pantau dan
+perbandingan cuaca; rincian rancangannya di
+[`requirements-crud.md`](requirements-crud.md).
 
 ------------------------------------------------------------------------
 
@@ -54,9 +58,12 @@ database untuk ruang lingkup awal.
 -   Peta interaktif dan pelacakan GPS pengguna.
 -   Akun, login, dan pengelolaan pengguna.
 -   Penyimpanan riwayat pencarian.
--   Database lokal.
 -   Notifikasi cuaca.
--   Perbandingan cuaca beberapa kota sekaligus.
+
+**Direvisi pada versi 1.1.** Dua butir yang semula tercantum di sini — *database
+lokal* dan *perbandingan cuaca beberapa kota sekaligus* — pindah ke ruang lingkup
+lewat [`requirements-crud.md`](requirements-crud.md), dengan batasan: penyimpanan
+hanya lokal di mesin pengguna, tanpa akun, dan daftar pantau bukan riwayat pencarian.
 
 ## 4. Persyaratan Fungsional
 
@@ -103,6 +110,28 @@ database untuk ruang lingkup awal.
                                       atau respons tidak valid dari API
                                       eksternal tanpa membuat aplikasi
                                       berhenti secara tidak terkendali.
+
+  FR-11 (v1.1)                        Sistem harus menyimpan daftar kota
+                                      pantau secara lokal di mesin
+                                      pengguna, paling banyak lima kota.
+
+  FR-12 (v1.1)                        Sistem harus menampilkan seluruh
+                                      isi daftar kota pantau.
+
+  FR-13 (v1.1)                        Sistem harus dapat mengubah kota,
+                                      label, atau urutan satu butir
+                                      daftar pantau.
+
+  FR-14 (v1.1)                        Sistem harus dapat menghapus satu
+                                      butir daftar pantau.
+
+  FR-15 (v1.1)                        Sistem harus menyajikan perbandingan
+                                      cuaca seluruh kota pantau dalam
+                                      satu respons.
+
+  FR-16 (v1.1)                        Kegagalan mengambil cuaca satu kota
+                                      tidak boleh menggagalkan baris kota
+                                      lain dalam perbandingan.
   -----------------------------------------------------------------------
 
 ## 5. Aturan Data dan Perhitungan
@@ -192,6 +221,9 @@ Sistem menggunakan pemisahan tanggung jawab sederhana:
 3.  **API Client** berkomunikasi dengan layanan Open-Meteo.
 4.  **Models** merepresentasikan data lokasi, cuaca saat ini, cuaca
     harian, dan laporan cuaca.
+5.  **Repository** (versi 1.1) membaca dan menulis daftar kota pantau ke
+    SQLite lokal. Lapisan ini tidak tahu HTTP dan tidak memanggil
+    Open-Meteo.
 
 ### Alur proses
 
@@ -373,6 +405,15 @@ classDiagram
     WeatherReport "1" *-- "7" DailyWeather : memiliki
 ```
 
+Diagram yang sama tersedia sebagai berkas gambar di
+[`../aset/weathertrack.drawio`](../aset/weathertrack.drawio), terdiri dari tiga halaman:
+**Backend** (`weathertrack.png`), **Frontend** (`weathertrack-Frontend.drawio.png`), dan
+**CRUD (v1.1)** (`weathertrack-CRUD.png`). Halaman ketiga memuat tambahan versi 1.1 —
+`WatchlistController`, `WatchlistService`, `ComparisonService`, `WatchlistRepository`,
+model `WatchlistItem`/`ComparisonRow`, dan komponen frontend yang memakainya. Mermaid di
+atas sengaja dibiarkan sebagai rancangan versi 1.0 supaya dapat dibaca di GitHub tanpa
+gambar.
+
 ## 10. Penjelasan Relasi Antarclass
 
 ### 10.1 Dependency
@@ -442,6 +483,17 @@ class WeatherService:
         self.api_client = api_client
 ```
 
+### 11.6 Repository Pattern (versi 1.1)
+
+Penyimpanan daftar pantau disembunyikan di balik satu antarmuka
+`WatchlistRepository`. `WatchlistService` meminta "simpan kota ini" atau
+"ambil semua kota", tanpa mengetahui bahwa jawabannya datang dari SQLite.
+Akibatnya, pengujian bisa memakai repository palsu di memori tanpa
+menyentuh berkas, dan penggantian media penyimpanan tidak mengubah service.
+
+Pola ini juga menerapkan Dependency Inversion: service bergantung pada
+antarmuka, bukan pada implementasi konkret.
+
 **Catatan istilah:** Layered Architecture adalah pola arsitektur,
 sedangkan Service Layer adalah pola desain arsitektural. Dependency
 Injection merupakan teknik desain. Ketiganya tidak perlu disebut sebagai
@@ -477,10 +529,16 @@ backend/
 ├── main.py
 │
 ├── controllers/
-│   └── weather_controller.py
+│   ├── weather_controller.py
+│   └── watchlist_controller.py        (v1.1)
 │
 ├── services/
-│   └── weather_service.py
+│   ├── weather_service.py
+│   ├── watchlist_service.py           (v1.1)
+│   └── comparison_service.py          (v1.1)
+│
+├── repositories/
+│   └── watchlist_repository.py        (v1.1)
 │
 ├── clients/
 │   └── weather_api_client.py
@@ -489,7 +547,8 @@ backend/
     ├── location.py
     ├── current_weather.py
     ├── daily_weather.py
-    └── weather_report.py
+    ├── weather_report.py
+    └── watchlist_item.py              (v1.1)
 ```
 
 ## 14. Kriteria Penerimaan
@@ -510,6 +569,11 @@ Versi awal aplikasi dianggap memenuhi kebutuhan apabila:
 8.  Kegagalan komunikasi API ditangani dengan baik.
 9.  Struktur kode mengikuti pemisahan Controller, Service, API Client,
     dan Models.
+10. (v1.1) Empat operasi CRUD daftar pantau berjalan: tambah, baca,
+    ubah, hapus, masing-masing dengan status HTTP yang sesuai.
+11. (v1.1) Isi daftar pantau tetap ada setelah backend dijalankan ulang.
+12. (v1.1) Perbandingan cuaca menyajikan satu baris per kota pantau, dan
+    kota yang gagal ditandai sebagai gagal tanpa mengosongkan baris lain.
 
 ## 15. Catatan Implementasi
 
@@ -557,6 +621,9 @@ dan menampilkan hasilnya dalam bentuk antarmuka pengguna.
 -   `CurrentWeatherCard`: menampilkan lokasi, negara, suhu, curah hujan, dan
     kondisi cuaca saat ini.
 -   `DailyWeatherList`: menampilkan tujuh ringkasan cuaca harian.
+-   `WatchlistPanel` (v1.1): menambah, mengubah, dan menghapus kota pantau.
+-   `ComparisonTable` (v1.1): menampilkan satu baris per kota pantau, termasuk
+    penanda baris yang gagal diambil.
 
 ### 16.4 Alur Frontend dan Backend
 
@@ -578,3 +645,24 @@ pada MCP Penpot.
     cuaca harian sebelum hari ini.
 4.  Saat backend merespons gagal, frontend menampilkan pesan kesalahan yang
     sesuai.
+
+## 17. Tambahan Versi 1.1
+
+Rancangan rinci CRUD daftar pantau dan perbandingan cuaca berada di
+[`requirements-crud.md`](requirements-crud.md). Ringkasan yang perlu
+diingat saat membaca dokumen ini:
+
+-   Entitasnya `watchlist_item` dengan kolom `id`, `city`, `label`,
+    `position`, `created_at`.
+-   Endpoint: `POST`/`GET /api/watchlist`, `PATCH`/`DELETE
+    /api/watchlist/{item_id}`, dan `GET /api/comparison`.
+-   Penyimpanan SQLite lewat modul `sqlite3` bawaan, satu berkas per
+    pengguna sistem operasi, tanpa akun aplikasi.
+-   `GET /api/comparison` selalu `200`; kegagalan satu kota dilaporkan di
+    baris kota itu sendiri.
+-   Lapisan baru `repositories/` duduk di antara service dan media
+    penyimpanan.
+
+Bentuk kelas dan hubungannya untuk tambahan ini digambar di halaman **CRUD (v1.1)** pada
+[`../aset/weathertrack.drawio`](../aset/weathertrack.drawio)
+([PNG](../aset/weathertrack-CRUD.png)).

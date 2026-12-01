@@ -18,12 +18,29 @@ Indeks isi `docs/`. Status pengerjaan **tidak** ditulis di sini — tempatnya di
 | --- | --- |
 | [`panduan/backend.md`](panduan/backend.md) | **Mulai di sini.** Urutan membangun backend, dari model sampai tes |
 | [`panduan/frontend.md`](panduan/frontend.md) | Urutan membangun frontend: diagram hubungan berkas, tipe, fetch, komponen, sampai uji empat skenario |
+| [`../frontend/AGENTS.md`](../frontend/AGENTS.md) | **Kontrak kerja frontend.** Yang diserahkan ke orang/AI lain yang akan menambah komponen; aturan wajib + peta berkas + definisi selesai |
 | [`acuan/requirements.md`](acuan/requirements.md) | Saat butuh nomor FR/NFR, aturan data, atau ruang lingkup |
+| [`acuan/requirements-crud.md`](acuan/requirements-crud.md) | Saat mengerjakan CRUD daftar pantau: skema, endpoint, status kode, aturan penyimpanan |
 | [`acuan/oop-dan-teknologi.md`](acuan/oop-dan-teknologi.md) | Saat butuh class diagram, alur runtime, atau penjelasan konsep OOP |
 | [`acuan/setup.md`](acuan/setup.md) | Saat bertanya "kenapa scaffold-nya begini" |
 | [`progres/README.md`](progres/README.md) | Saat ingin tahu apa yang sudah dan belum selesai |
-| `aset/weathertrack.drawio` + `.png` | Saat memperbarui diagram |
+| [`aset/weathertrack.drawio`](aset/weathertrack.drawio) | Sumber diagram; tiga halaman: **Backend**, **Frontend**, **CRUD (v1.1)** |
+| `aset/weathertrack.png`, `aset/weathertrack-Frontend.drawio.png`, `aset/weathertrack-CRUD.png` | Hasil ekspor tiap halaman, dipakai di laporan dan presentasi |
 | `aset/KEL4 OOP.pdf` + `.pptx` | Bahan presentasi kelompok |
+
+### Mengekspor ulang diagram
+
+Ubah `.drawio` di aplikasi draw.io, simpan, lalu ekspor halaman yang berubah:
+
+```bash
+# --page-index DIHITUNG DARI 1: 1 = Backend, 2 = Frontend, 3 = CRUD (v1.1)
+drawio -x -f png --page-index 1 -o docs/aset/weathertrack.png docs/aset/weathertrack.drawio --scale 2
+drawio -x -f png --page-index 2 -o docs/aset/weathertrack-Frontend.drawio.png docs/aset/weathertrack.drawio --scale 2
+drawio -x -f png --page-index 3 -o docs/aset/weathertrack-CRUD.png docs/aset/weathertrack.drawio --scale 2
+```
+
+Kalau nomor halaman tertukar, hasilnya adalah halaman lain tanpa pesan error — jadi
+buka PNG hasilnya sebelum menyimpannya ke laporan.
 
 ## Aturan penempatan
 

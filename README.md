@@ -62,6 +62,7 @@ weathertrack/
 │   │   └── models/              ← lapisan Models (Pydantic)
 │   └── tests/
 ├── frontend/
+│   ├── AGENTS.md                ← kontrak kerja frontend (peta berkas, arah impor)
 │   ├── src/App.tsx              ← shell minimal, isi sendiri
 │   ├── src/index.css            ← @theme: design token dari MASTER.md
 │   ├── src/components/          ← WeatherApp, WeatherSearchForm, dll.
@@ -113,9 +114,12 @@ utility biasa:
 | Dokumen | Isi |
 | --- | --- |
 | [`docs/README.md`](docs/README.md) | Indeks seluruh dokumentasi + aturan penempatan berkas baru |
+| [`AGENTS.md`](AGENTS.md) | Aturan kerja proyek untuk agent/kolaborator: lapisan, penamaan, larangan |
+| [`frontend/AGENTS.md`](frontend/AGENTS.md) | **Kontrak kerja frontend.** Peta berkas, arah impor, kontrak data, definisi selesai — serahkan berkas ini kalau orang/AI lain mengerjakan frontend |
 | [`docs/panduan/backend.md`](docs/panduan/backend.md) | **Mulai di sini.** Panduan bertahap membangun backend untuk pemula |
 | [`docs/panduan/frontend.md`](docs/panduan/frontend.md) | Panduan bertahap membangun frontend React + Tailwind, termasuk diagram hubungan berkas (mermaid) |
 | [`docs/acuan/requirements.md`](docs/acuan/requirements.md) | Persyaratan fungsional/nonfungsional, rancangan sistem |
+| [`docs/acuan/requirements-crud.md`](docs/acuan/requirements-crud.md) | Rancangan CRUD daftar pantau + perbandingan cuaca (v1.1) |
 | [`docs/acuan/oop-dan-teknologi.md`](docs/acuan/oop-dan-teknologi.md) | Class diagram, alur runtime, penjelasan OOP |
 | [`docs/acuan/setup.md`](docs/acuan/setup.md) | Alasan di balik struktur, penamaan, dan tooling |
 | [`docs/progres/README.md`](docs/progres/README.md) | Status pengerjaan backend per berkas |

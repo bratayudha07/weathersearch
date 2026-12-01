@@ -21,3 +21,7 @@ node_modules/
 .idea/
 .vscode/
 *.swp
+
+# Alat bantu lokal (tidak di-commit)
+# Isinya backend tiruan, data contoh, atau skrip sekali pakai.
+/backend/local/

@@ -1,12 +1,12 @@
-# `__init__.py` ⬜
+# `__init__.py` ✅
 
-**Status:** belum diisi — isi catatan ini **rencana + bahan belajar**
+**Status:** terisi dan diverifikasi 29 November 2026
 **Berkas:** `backend/src/weather_search/models/__init__.py`
 
 > Berkas ini opsional. Semua cek yang sudah lolos tetap lolos walaupun isinya
 > dibiarkan kosong. Nilainya untuk kenyamanan membaca dan REPL, bukan untuk aplikasi.
 
-## Rencana isi
+## Isi final
 
 ```python
 from weather_search.models.current_weather import CurrentWeather
@@ -50,7 +50,7 @@ Akibatnya: impor tidak jujur, biaya muat naik, dan risiko siklus. Karena itu
 
 ## Checklist verifikasi
 
-- [ ] `uv run python -c "import weather_search.models as m; print(m.__all__)"` → empat nama
-- [ ] `uv run python -c "import weather_search.models as m; print(m.Location)"` → class, bukan `AttributeError`
-- [ ] `uv run ruff check .` → `All checks passed!`
-- [ ] `grep -rn "from weather_search.models import" src/` → kosong (kode impor dari modul asal)
+- [x] `uv run python -c "import weather_search.models as m; print(m.__all__)"` → empat nama
+- [x] `uv run python -c "import weather_search.models as m; print(m.Location)"` → class, bukan `AttributeError`
+- [x] `uv run ruff check .` → `All checks passed!`
+- [x] `grep -rn "from weather_search.models import" src/` → kosong (kode impor dari modul asal)

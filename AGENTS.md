@@ -5,8 +5,9 @@ Berlaku untuk siapa pun (manusia atau agent AI) yang mengubah repo ini.
 ## Pembagian kepemilikan
 
 - **Logika backend ditulis oleh pemilik proyek.** Jangan membuat endpoint, service,
-  client, atau model baru kecuali diminta secara eksplisit. Stub `main.py` sengaja
-  kosong.
+  client, repository, atau model baru kecuali diminta secara eksplisit. Stub `main.py`
+  sengaja kosong. CRUD daftar pantau (versi 1.1) sudah diminta eksplisit, jadi
+  berkas-berkasnya boleh dikerjakan.
 - Boleh tanpa diminta: memperbaiki typo, merapikan config, memperbarui dokumentasi,
   menambah tes untuk kode yang **sudah ada**.
 - Jangan pernah meng-commit otomatis. Jangan menyentuh `.venv/`, `node_modules/`,
@@ -22,6 +23,9 @@ uv run uvicorn weather_search.main:app --reload
 uv run pytest
 uv run ruff check . && uv run ruff format .
 
+# database lokal daftar pantau (opsional, hanya untuk memeriksa isi)
+sqlite3 ~/.local/share/weather-search/weather_search.db '.tables'
+
 # frontend (dari frontend/)
 npm run dev
 npm run build      # tsc -b && vite build — wajib lulus sebelum dianggap selesai
@@ -31,29 +35,33 @@ npx prettier --write .
 
 ## Batas arsitektur (dari `docs/acuan/requirements.md`)
 
-Arah dependensi hanya ke bawah: `controllers → services → clients`. `models` dipakai
-bersama.
+Arah dependensi hanya ke bawah: `controllers → services → {repositories, clients}`.
+`models` dipakai bersama. `repositories` dan `clients` tidak saling memanggil.
 
 | Lapisan | Boleh tahu | Tidak boleh tahu |
 | --- | --- | --- |
-| `controllers/` | FastAPI, `Depends`, status HTTP | `httpx`, URL Open-Meteo, bentuk JSON mentah |
-| `services/` | aturan bisnis, model, memanggil client | FastAPI, `HTTPException`, `httpx` |
-| `clients/` | `httpx`, URL, timeout | Pydantic model, aturan 7 hari |
-| `models/` | Pydantic, validasi | jaringan, HTTP |
+| `controllers/` | FastAPI, `Depends`, status HTTP | `httpx`, URL Open-Meteo, bentuk JSON mentah, `sqlite3` |
+| `services/` | aturan bisnis, model, memanggil client & repository | FastAPI, `HTTPException`, `httpx`, `sqlite3`, SQL |
+| `repositories/` | `sqlite3`, SQL, model, path berkas database | FastAPI, `httpx`, URL Open-Meteo |
+| `clients/` | `httpx`, URL, timeout | Pydantic model, aturan 7 hari, `sqlite3` |
+| `models/` | Pydantic, validasi | jaringan, HTTP, database |
 
 Aturan lain yang wajib dipatuhi:
 
 1. `httpx` **hanya** boleh diimpor di `clients/`. Kalau muncul di `controllers/` atau
    `services/`, itu bug.
-2. URL eksternal dikumpulkan di satu tempat (NFR-07), tidak disebar.
-3. Pemetaan `weather_code → condition` hanya boleh ada di satu modul dan dipakai semua
+2. `sqlite3` **hanya** boleh diimpor di `repositories/`. SQL juga hanya boleh ditulis
+   di sana; service meminta data, bukan menulis query.
+3. URL eksternal dikumpulkan di satu tempat (NFR-07), tidak disebar.
+4. Pemetaan `weather_code → condition` hanya boleh ada di satu modul dan dipakai semua
    lapisan. Jangan menduplikasi tabel kode WMO.
-4. Rantai error: client melempar `WeatherAPIError`, service melempar
+5. Rantai error: client melempar `WeatherAPIError`, service melempar
    `LocationNotFoundError`, controller menerjemahkan ke 502 dan 404. Jangan menelan
    exception diam-diam dan **jangan pernah** mengembalikan data contoh seolah-olah data
    nyata ketika API gagal.
-5. `WeatherReport.daily_history` harus tepat 7 item — ditegakkan oleh Pydantic, bukan
+6. `WeatherReport.daily_history` harus tepat 7 item — ditegakkan oleh Pydantic, bukan
    sekadar komentar.
+7. Baris perbandingan yang gagal diisi `report: null` + `error`, bukan angka `0`.
 
 ## Penamaan
 
@@ -64,7 +72,7 @@ Aturan lain yang wajib dipatuhi:
 | Modul | `snake_case`, contoh `weather_controller.py` |
 | Class | `PascalCase` |
 | Entrypoint | `weather_search.main:app` |
-| Lapisan | `controllers/`, `services/`, `clients/`, `models/` — pertahankan nama ini |
+| Lapisan | `controllers/`, `services/`, `repositories/`, `clients/`, `models/` — pertahankan nama ini |
 | Komponen React | file `PascalCase.tsx`, nama sama dengan komponennya |
 | Hook/util React | `camelCase`, file `useXxx.ts` |
 

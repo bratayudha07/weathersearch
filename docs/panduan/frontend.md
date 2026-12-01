@@ -213,6 +213,18 @@ Sembilan berkas, satu urutan. Bangun dari yang paling tidak bergantung pada yang
 | 8 | `src/components/WeatherApp.tsx` | State bersama + penyusun tampilan | Empat keadaan tampil benar |
 | 9 | `src/App.tsx` | Kerangka halaman + `WeatherApp` | Halaman utuh di 375px dan desktop |
 
+Bagian CRUD (versi 1.1) dikerjakan **setelah** sembilan berkas di atas berjalan, karena
+komponennya memakai `formatNumber` dan ikon yang sudah dibuat di Langkah 2–3.
+
+| # | Berkas | Tanggung jawab | Cara memastikan benar |
+| --- | --- | --- | --- |
+| 10 | `src/types/watchlist.ts` | Bentuk `WatchlistItem` dan `ComparisonRow` | `npm run build` tidak protes |
+| 11 | `src/lib/api.ts` (tambahan) | Fungsi CRUD + `fetchComparison` | Tambah lalu hapus kota mengubah daftar |
+| 12 | `src/components/WatchlistPanel.tsx` | Tambah, ubah, hapus kota pantau | Konfirmasi hapus muncul; Batal tidak mengirim apa pun |
+| 13 | `src/components/ComparisonTable.tsx` | Tabel perbandingan + baris gagal | Satu kota gagal tidak mengosongkan tabel |
+| 14 | `src/components/ComparisonApp.tsx` | State daftar + tabel, pemanggil API | Empat keadaan tampil benar |
+| 15 | `src/App.tsx` (tambahan) | Menyusun bagian kedua halaman | Halaman utuh di 375px |
+
 Urutan ini juga urutan yang enak untuk commit: satu berkas, satu commit.
 
 ---
@@ -312,6 +324,38 @@ classDiagram
         +DailyWeatherList() JSX
     }
 
+    class ComparisonApp["components/ComparisonApp.tsx"] {
+        <<komponen>>
+        -items: list~WatchlistItem~
+        -rows: list~ComparisonRow~
+        -loading: boolean
+        -error: string?
+        +ComparisonApp() JSX
+        -handleAdd(city) Promise~void~
+        -handleRename(id, label) Promise~void~
+        -handleDelete(id) Promise~void~
+    }
+
+    class WatchlistPanel["components/WatchlistPanel.tsx"] {
+        <<komponen>>
+        +items: list~WatchlistItem~
+        +disabled: boolean
+        +onAdd: fungsi
+        +onRename: fungsi
+        +onDelete: fungsi
+        -city: string
+        -editingId: number?
+        -confirmId: number?
+        +WatchlistPanel() JSX
+        -handleSubmit(event) void
+    }
+
+    class ComparisonTable["components/ComparisonTable.tsx"] {
+        <<komponen>>
+        +rows: list~ComparisonRow~
+        +ComparisonTable() JSX
+    }
+
     class ApiTs["src/lib/api.ts"] {
         <<modul>>
         +fetchWeather(city) Promise~WeatherReport~
@@ -346,6 +390,13 @@ classDiagram
         +DailyWeather
     }
 
+    class WatchlistTypes["src/types/watchlist.ts"] {
+        <<tipe>>
+        +WatchlistItem
+        +WatchlistItemInput
+        +ComparisonRow
+    }
+
     class ViteConfig["vite.config.ts"] {
         <<konfigurasi>>
         -proxy: /api
@@ -363,11 +414,16 @@ classDiagram
     MainTsx ..> AppTsx : merender
     MainTsx ..> IndexCss : mengimpor
     AppTsx *-- WeatherApp : menyusun
+    AppTsx *-- ComparisonApp : menyusun
 
     WeatherApp *-- WeatherSearchForm : menyusun
     WeatherApp *-- CurrentWeatherCard : menyusun
     WeatherApp *-- DailyWeatherList : menyusun
     WeatherSearchForm ..> WeatherApp : onSearch(city)
+
+    ComparisonApp *-- WatchlistPanel : menyusun
+    ComparisonApp *-- ComparisonTable : menyusun
+    WatchlistPanel ..> ComparisonApp : onAdd / onRename / onDelete
 
     WeatherApp ..> ApiTs : memanggil
     WeatherApp ..> WeatherTypes : memakai tipe
@@ -381,6 +437,14 @@ classDiagram
     DailyWeatherList ..> FormatTs : memakai
     CurrentWeatherCard ..> WeatherIconTs : memakai
     DailyWeatherList ..> WeatherIconTs : memakai
+
+    ComparisonApp ..> ApiTs : memanggil
+    ComparisonApp ..> WatchlistTypes : memakai tipe
+    ComparisonTable ..> WatchlistTypes : memakai tipe
+    ComparisonTable ..> WeatherTypes : memakai tipe
+    ComparisonTable ..> FormatTs : memakai
+    ComparisonTable ..> WeatherIconTs : memakai
+    ApiTs ..> WatchlistTypes : memakai tipe
 
     ApiTs ..> ViteConfig : fetch /api/weather
     ViteConfig ..> Backend : meneruskan ke port 8000
@@ -411,7 +475,7 @@ Kotak di 3.2 menunjukkan *berkas*, bukan objek data. Bentuk data yang mengalir t
 
 | Tipe | Atribut | Dipakai oleh |
 | --- | --- | --- |
-| `WeatherReport` | `location`, `current_weather`, `daily_weather` | `WeatherApp` (state `report`) |
+| `WeatherReport` | `location`, `current_weather`, `daily_history` | `WeatherApp` (state `weather`) |
 | `Location` | `name`, `country`, `latitude`, `longitude` | `CurrentWeatherCard` (prop `location`) |
 | `CurrentWeather` | `temperature`, `precipitation`, `weather_code`, `condition` | `CurrentWeatherCard` (prop `current`) |
 | `DailyWeather` | `date`, `temp_max`, `temp_min`, `precipitation`, `weather_code`, `condition` | `DailyWeatherList` (prop `days`) |
@@ -419,9 +483,10 @@ Kotak di 3.2 menunjukkan *berkas*, bukan objek data. Bentuk data yang mengalir t
 `WeatherReport` wajib berisi tepat **tujuh** `DailyWeather`. Aturan itu ditegakkan backend,
 bukan frontend; frontend hanya menampilkan apa yang diterima.
 
-> Kalau backend-mu menamai daftar harian `daily_history` (sesuai requirements §8.6), ganti
-> `daily_weather` pada tabel ini **dan** di `src/types/weather.ts`. Jangan ubah salah satu
-> saja.
+> Nama `daily_history` mengikuti [`requirements.md`](../acuan/requirements.md) §8.6 dan
+> model `WeatherReport` di backend. Kalau suatu saat kamu mengganti nama field itu,
+> satu-satunya tempat yang perlu diubah di frontend adalah `src/types/weather.ts` — itulah
+> gunanya memusatkan kontrak.
 
 ### 3.4 Rincian isi tiap berkas
 
@@ -437,6 +502,9 @@ dan fungsi bawaan yang dipakai.
 | `WeatherSearchForm.tsx` | `onSearch`, `loading` | `city` | `handleSubmit(event)` → `onSearch` | — |
 | `CurrentWeatherCard.tsx` | `location`, `current` | — | — | — |
 | `DailyWeatherList.tsx` | `days` | — | — | — |
+| `ComparisonApp.tsx` | — | `items`, `rows`, `loading`, `error` | `handleAdd(city)`, `handleRename(id, label)`, `handleDelete(id)` | panel, tabel |
+| `WatchlistPanel.tsx` | `items`, `disabled`, `onAdd`, `onRename`, `onDelete` | `city`, `editingId`, `confirmId` | `handleSubmit(event)` → `onAdd` | — |
+| `ComparisonTable.tsx` | `rows` | — | — | — |
 
 **Modul dan tipe**
 
@@ -444,6 +512,8 @@ dan fungsi bawaan yang dipakai.
 | --- | --- | --- | --- | --- |
 | `types/weather.ts` | `WeatherReport`, `Location`, `CurrentWeather`, `DailyWeather` | — | — | `api.ts` + semua komponen |
 | `lib/api.ts` | `fetchWeather`, `ApiError` | `city: string` | `Promise<WeatherReport>` / melempar `ApiError` | `WeatherApp` |
+| `types/watchlist.ts` | `WatchlistItem`, `WatchlistItemInput`, `ComparisonRow` | — | — | `api.ts`, `ComparisonApp`, `ComparisonTable` |
+| `lib/api.ts` (tambahan) | `fetchWatchlist`, `addWatchlistItem`, `updateWatchlistItem`, `deleteWatchlistItem`, `fetchComparison` | id / body | `Promise<...>` / melempar `ApiError` | `ComparisonApp` |
 | `lib/format.ts` | `formatDay`, `formatNumber` | `string` / `number` | `string` | dua kartu |
 | `lib/weather-icon.ts` | `iconForCode` | `number` | `LucideIcon` | dua kartu |
 | `index.css` | — | — | — | `main.tsx` (impor) |
@@ -499,6 +569,9 @@ aplikasi tetap jalan tetapi lama-lama jadi lingkaran yang sulit dibongkar.
 | `components/CurrentWeatherCard.tsx` | `types/weather.ts`, `lib/format.ts`, `lib/weather-icon.ts` | `lib/api.ts` |
 | `components/DailyWeatherList.tsx` | `types/weather.ts`, `lib/format.ts`, `lib/weather-icon.ts` | `lib/api.ts` |
 | `lib/api.ts` | `types/weather.ts` | `react`, `components/*` |
+| `components/ComparisonApp.tsx` | 2 komponen anak, `lib/api.ts`, `types/watchlist.ts` | `fetch` langsung, `types/weather.ts` |
+| `components/WatchlistPanel.tsx` | `react`, ikon Lucide, `types/watchlist.ts` | `lib/api.ts` |
+| `components/ComparisonTable.tsx` | `types/watchlist.ts`, `types/weather.ts`, `lib/format.ts`, `lib/weather-icon.ts` | `lib/api.ts` |
 | `lib/format.ts`, `lib/weather-icon.ts` | pustaka luar saja | `types/*`, `components/*` |
 | `types/weather.ts` | tidak ada | apa pun |
 
@@ -557,7 +630,7 @@ Uji rantai proxy sebelum menulis kode apa pun:
 curl -s "http://localhost:5173/api/weather?city=Bandung"
 ```
 
-- Balasan **JSON** berisi `location`, `current_weather`, `daily_weather` → panggung siap.
+- Balasan **JSON** berisi `location`, `current_weather`, `daily_history` → panggung siap.
 - Balasan `{"detail":"Not Found"}` → backend hidup tetapi endpoint belum ada. Kembali ke
   panduan backend.
 - Balasan **HTML** (`<!doctype html>`) → proxy tidak jalan; periksa `vite.config.ts`.
@@ -594,7 +667,7 @@ Pydantic di backend:
 | | `condition` | `string` |
 | `WeatherReport` | `location` | `Location` |
 | | `current_weather` | `CurrentWeather` |
-| | `daily_weather` | `DailyWeather[]` |
+| | `daily_history` | `DailyWeather[]` |
 
 Bentuk akhirnya seperti ini (ketik sendiri, jangan tempel):
 
@@ -609,7 +682,7 @@ export type Location = {
 export type WeatherReport = {
   location: Location
   current_weather: CurrentWeather
-  daily_weather: DailyWeather[]
+  daily_history: DailyWeather[]
 }
 ```
 
@@ -618,12 +691,10 @@ export type WeatherReport = {
 > harus menulis penerjemah di setiap tempat, dan setiap field baru menambah pekerjaan.
 > Biarkan tidak nyaman sedikit di sini supaya tidak ada kejutan di runtime.
 
-> **Catatan kontrak:** backend-mu saat ini menamai daftar harian `daily_weather`.
-> [`requirements.md`](../acuan/requirements.md) §8.6 menulis `daily_history`. Pilih satu
-> nama dan samakan di kedua sisi. Panduan ini memakai `daily_weather` supaya cocok dengan
-> kode backend yang sudah ada. Kalau nanti kamu mengganti nama field di backend, satu-
-> satunya tempat yang perlu diubah di frontend adalah berkas ini — itulah gunanya
-> memusatkan kontrak.
+> **Catatan kontrak:** nama field ini harus sama persis dengan JSON backend, dan backend
+> memakai `daily_history` (§8.6). Jangan menulis `daily_weather` hanya karena nama
+> modulnya `daily_weather.py` — nama modul dan nama field adalah dua hal berbeda. Kalau
+> keduanya tertukar, daftar hari akan `undefined` tanpa satu pun error di backend.
 
 Contoh JSON yang akan kamu terima (dipotong):
 
@@ -631,7 +702,7 @@ Contoh JSON yang akan kamu terima (dipotong):
 {
   "location": { "name": "Bandung", "country": "Indonesia", "latitude": -6.92, "longitude": 107.61 },
   "current_weather": { "temperature": 27.4, "precipitation": 0.4, "weather_code": 3, "condition": "Mendung" },
-  "daily_weather": [
+  "daily_history": [
     { "date": "2026-11-20", "temp_max": 29.1, "temp_min": 21.3, "precipitation": 6.2, "weather_code": 61, "condition": "Hujan" }
   ]
 }
@@ -1177,6 +1248,200 @@ menambahkan `eslint.config.js`; itu hanya membuat dua alat saling bertengkar.
 
 ---
 
+## 16. Tambahan v1.1 — daftar pantau dan tabel perbandingan
+
+Bagian ini melanjutkan aplikasi yang sudah jalan, bukan memulai dari nol. Sumber
+keputusan visualnya **bukan** MASTER saja, melainkan
+[`design-system/weather-search/pages/comparison.md`](../../design-system/weather-search/pages/comparison.md)
+yang menimpa MASTER untuk halaman ini. Baca berkas itu sebelum mengetik; isinya sudah
+memuat susunan, kelas Tailwind, dan keadaan yang wajib ada.
+
+**Prasyarat backend:** lima endpoint di
+[`../acuan/requirements-crud.md`](../acuan/requirements-crud.md) §4 sudah hidup. Kalau
+belum, frontend boleh ditulis, tetapi tabel tidak bisa diuji.
+
+Tiga hal yang **tidak** berubah: tidak ada React Router, tidak ada modal, dan tidak ada
+`fetch` di dalam komponen. Alasan tiap keputusan ada di berkas desain di atas.
+
+### Langkah 12 — `src/types/watchlist.ts`
+
+Tiga tipe, mengikuti JSON backend:
+
+| Tipe | Field |
+| --- | --- |
+| `WatchlistItem` | `id: number`, `city: string`, `label: string \| null`, `position: number`, `created_at: string` |
+| `WatchlistItemInput` | `city: string`, `label?: string \| null` |
+| `ComparisonRow` | `city: string`, `label: string \| null`, `report: WeatherReport \| null`, `error: string \| null` |
+
+Dua detail yang sering salah:
+
+- **`label` bertipe `string | null`, bukan `string?`.** Backend mengirim `null` secara
+  eksplisit, dan `undefined` hanya muncul kalau field-nya tidak ada. Membedakan keduanya
+  membuat TypeScript menahan kesalahan lebih awal.
+- **`ComparisonRow.report` memakai `WeatherReport` yang sudah ada**, diimpor dengan
+  `import type { WeatherReport } from './weather'`. Jangan menulis ulang field-nya di
+  sini; itu menduplikasi kontrak dan cepat berbeda.
+
+✅ **Cek:** `npm run build` lulus. Belum ada yang memakai tipe ini.
+
+### Langkah 13 — tambahan di `src/lib/api.ts`
+
+Lima fungsi, semuanya tetap lewat `/api`:
+
+```text
+fetchWatchlist()                    GET    /api/watchlist          -> WatchlistItem[]
+addWatchlistItem(input)             POST   /api/watchlist          -> WatchlistItem
+updateWatchlistItem(id, patch)      PATCH  /api/watchlist/{id}     -> WatchlistItem
+deleteWatchlistItem(id)             DELETE /api/watchlist/{id}     -> tidak ada isi
+fetchComparison()                   GET    /api/comparison         -> ComparisonRow[]
+```
+
+Empat jebakan yang harus kamu tangani, dan tidak ada satu pun yang muncul kalau kamu
+hanya menguji jalur berhasil:
+
+**a. `DELETE` membalas `204` tanpa isi.** Memanggil `response.json()` di sini melempar
+error sintaks. Periksa dulu:
+
+```ts
+if (response.status === 204) return
+```
+
+**b. `POST` dan `PATCH` butuh header dan body JSON.**
+
+```ts
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(patch),
+```
+
+Tanpa header itu, FastAPI membalas `422` karena menganggap isinya bukan JSON.
+
+**c. `PATCH` mengirim sebagian field saja.** Kirim hanya yang berubah. Kalau kamu
+mengirim `city: undefined`, `JSON.stringify` membuang field itu — dan itu justru yang
+diinginkan. Tetapi kalau kamu mengirim `label: ''`, backend akan menyimpannya sebagai
+string kosong, bukan `null`. Pilih satu: kosong berarti `null`.
+
+**d. `409` bukan kerusakan.** Kota duplikat dan batas lima kota dibalas `409`. Pesan dari
+`detail` harus ditampilkan apa adanya, bukan diganti "Terjadi kesalahan". Karena itu
+fungsi-fungsi baru ini memakai pola pembacaan `detail` yang sama dengan `fetchWeather`.
+Kalau pola itu sekarang terduplikasi di enam tempat, angkat menjadi satu fungsi privat
+`bacaDetail(response)` di berkas yang sama — masih satu berkas, masih satu pintu.
+
+✅ **Cek:** tambah `Bandung`, tambah lagi `bandung` → `ApiError` dengan `status` 409 dan
+pesan yang bisa dibaca. Hapus satu item → tidak ada error JSON.
+
+### Langkah 14 — `WatchlistPanel.tsx`
+
+Satu komponen, tiga tanggung jawab: menampilkan daftar, menyunting satu baris, dan
+mengonfirmasi hapus.
+
+| Bagian | State | Aturan |
+| --- | --- | --- |
+| Input tambah | `city` | `trim()` sebelum kirim; kosong berarti tombol tidak melakukan apa-apa |
+| Mode sunting | `editingId: number \| null` | hanya satu baris; Enter = simpan, Escape = batal |
+| Konfirmasi hapus | `confirmId: number \| null` | langkah pertama mengubah tombol, bukan memunculkan dialog |
+
+Tiga hal yang mudah salah:
+
+1. **Escape tidak boleh menutup mode sunting lalu mengirim form.** Handler `onKeyDown`
+   memanggil `event.preventDefault()` sebelum membatalkan.
+2. **`disabled` saat batas tercapai.** Kalau `items.length >= 5`, input dan tombol tambah
+   nonaktif, dan ada teks "Maksimal 5 kota". Menonaktifkan tanpa penjelasan membuat
+   pengguna mengira aplikasinya rusak.
+3. **Pesan hasil aksi.** Setelah tambah/ubah/hapus, tampilkan satu baris
+   `role="status"` ("Bandung ditambahkan."). Kegagalan memakai `role="alert"` di atas
+   daftar. Jangan `alert()`.
+
+Setiap baris memakai `key={item.id}`, bukan indeks array — setelah menghapus satu baris,
+indeks bergeser dan React bisa memakai ulang state baris yang salah.
+
+✅ **Cek:** ubah label satu kota, tekan Escape → nilai lama kembali dan tidak ada
+permintaan di tab Network. Tekan Hapus sekali → muncul "Hapus kota ini?", Batal → tombol
+kembali normal.
+
+### Langkah 15 — `ComparisonTable.tsx`
+
+Komponen ini **tanpa state**. Ia menerima `rows` dan menggambar tabel.
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Kota              Suhu      Hujan     Kondisi                │
+├──────────────────────────────────────────────────────────────┤
+│ Bandung           27,4 °C   0,4 mm    ☁ Mendung              │
+│ Indonesia                                                    │
+├──────────────────────────────────────────────────────────────┤
+│ Kota Ngawur       —         —         ⚠ Gagal diambil        │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Wajib, bukan opsional:
+
+- `<caption>` (boleh `sr-only`), `<thead>`, `<tbody>`, `<th scope="col">`, dan
+  `<th scope="row">` untuk nama kota.
+- Pembungkus `overflow-x-auto` dengan `role="region"`, `aria-label`, dan `tabindex="0"`,
+  supaya pengguna keyboard bisa menggeser tabel tanpa mouse.
+- Angka memakai `text-right tabular-nums` dan `formatNumber` dari Langkah 3.
+- Baris gagal: `bg-destructive/10 text-destructive` **dan** ikon `TriangleAlert`
+  **dan** teks "Gagal diambil". Warna saja tidak cukup.
+- Tanda `—` untuk sel yang tidak punya data, bukan `0`. `0 mm` berarti "tidak hujan",
+  `—` berarti "tidak tahu". Dua hal berbeda.
+
+Tabel **tidak** dirender kalau `rows` kosong. Keadaan kosong ditangani induknya.
+
+✅ **Cek:** dengan satu kota sengaja salah, baris lain tetap tampil dan status HTTP
+respons tetap `200`. Di 375px, halaman tidak bergeser; hanya kotak tabel yang bisa
+digulir, dan bisa digulir dengan tombol panah setelah difokus.
+
+### Langkah 16 — `ComparisonApp.tsx`, lalu tambahan di `App.tsx`
+
+`ComparisonApp` memegang state dan memanggil API. Bentuknya meniru `WeatherApp`:
+
+```text
+ComparisonApp
+  ├─ state: items, rows, loading, error
+  ├─ useEffect → fetchWatchlist() + fetchComparison()   (sekali saat dipasang)
+  ├─ handleAdd(city)    → addWatchlistItem  → muat ulang daftar + tabel
+  ├─ handleRename(id, label) → updateWatchlistItem → muat ulang
+  ├─ handleDelete(id)   → deleteWatchlistItem → muat ulang
+  ├─ render WatchlistPanel (items, disabled, tiga callback)
+  └─ render ComparisonTable (rows) kalau rows tidak kosong
+```
+
+Empat hal yang perlu diperhatikan:
+
+1. **`useEffect` dengan array dependensi kosong `[]`** hanya berjalan sekali saat
+   komponen dipasang. Tanpa `[]`, ia berjalan setiap render dan memicu permintaan tanpa
+   henti. Di `StrictMode`, efek berjalan dua kali saat pengembangan — itu wajar, bukan bug.
+2. **Muat ulang setelah aksi, bukan menambal state lokal.** Setelah `POST`, panggil lagi
+   `fetchWatchlist()` dan `fetchComparison()`. Menambal array di frontend terlihat lebih
+   cepat, tetapi cepat atau lambat berbeda dengan isi database (`position`, `id`).
+3. **`loading` dipakai untuk menonaktifkan aksi**, bukan untuk mengosongkan tabel. Tabel
+   lama tetap tampil sampai data baru siap.
+4. **Kegagalan satu kota bukan kegagalan halaman.** `error` di tingkat `ComparisonApp`
+   hanya untuk kegagalan daftar (`GET /api/watchlist` gagal). Kegagalan per kota sudah
+   ada di `row.error` dan ditangani tabel.
+
+Di `App.tsx`, tambahkan `<ComparisonApp />` **di bawah** `<WeatherApp />`, di dalam
+`<main>` yang sama, dengan `max-w-5xl`. Jangan menaikkan lebar itu untuk bagian
+pencarian; batasi teksnya dengan `max-w-prose` supaya baris tidak terlalu panjang.
+
+✅ **Cek:** muat ulang halaman → daftar dan tabel langsung terisi dari database (bukan
+kosong). Tambah kota → tabel bertambah satu baris tanpa memuat ulang browser.
+
+### Checklist tambahan v1.1
+
+- [ ] Tidak ada `fetch` di dalam komponen; semua lewat `lib/api.ts`
+- [ ] `DELETE` tidak memanggil `response.json()`
+- [ ] `POST`/`PATCH` mengirim `Content-Type: application/json`
+- [ ] `409` menampilkan pesan dari backend, bukan pesan generik
+- [ ] Hapus selalu butuh konfirmasi dua langkah
+- [ ] Tabel punya `<caption>` dan `scope` lengkap
+- [ ] Baris gagal dibedakan dengan ikon + teks, bukan warna saja
+- [ ] Sel tanpa data berisi `—`, bukan `0`
+- [ ] Keadaan kosong, memuat, sebagian gagal, dan batas 5 kota semuanya ada
+- [ ] `npm run build` dan `npm run lint` lulus
+
+---
+
 ## Lampiran A — peta istilah
 
 | Istilah | Arti satu kalimat |
@@ -1202,6 +1467,8 @@ menambahkan `eslint.config.js`; itu hanya membuat dua alat saling bertengkar.
   kriteria penerimaan
 - [`../../design-system/weather-search/MASTER.md`](../../design-system/weather-search/MASTER.md)
   — warna, tipografi, jarak, spesifikasi komponen, checklist desain
+- [`../../design-system/weather-search/pages/comparison.md`](../../design-system/weather-search/pages/comparison.md)
+  — override untuk daftar pantau dan tabel perbandingan (v1.1)
 - [`../acuan/oop-dan-teknologi.md`](../acuan/oop-dan-teknologi.md) — alur data dari sisi
   backend
 - [`../acuan/setup.md`](../acuan/setup.md) — alasan tooling dan token Tailwind
@@ -1228,16 +1495,20 @@ frontend/src/
 ├── main.tsx                    ← sudah jadi, jangan diubah
 ├── index.css                   ← token @theme, sudah jadi
 ├── types/
-│   └── weather.ts              ← kontrak WeatherReport
+│   ├── weather.ts              ← kontrak WeatherReport
+│   └── watchlist.ts            ← kontrak daftar pantau + baris tabel (v1.1)
 ├── lib/
-│   ├── api.ts                  ← fetch + ApiError
+│   ├── api.ts                  ← fetch + ApiError (+ CRUD v1.1)
 │   ├── format.ts               ← tanggal & angka Indonesia
 │   └── weather-icon.ts         ← kode WMO → ikon Lucide
 └── components/
     ├── WeatherApp.tsx
     ├── WeatherSearchForm.tsx
     ├── CurrentWeatherCard.tsx
-    └── DailyWeatherList.tsx
+    ├── DailyWeatherList.tsx
+    ├── ComparisonApp.tsx       ← v1.1
+    ├── WatchlistPanel.tsx      ← v1.1
+    └── ComparisonTable.tsx     ← v1.1
 ```
 
 ## Lampiran D — kalau mentok
@@ -1254,18 +1525,36 @@ frontend/src/
 5. **Kecilkan masalah.** Uji satu berkas lewat `console.log`, bukan seluruh aplikasi. Kalau
    `fetchWeather` sudah mengembalikan objek, masalahnya di komponen, bukan di jaringan.
 
-### Data sementara kalau backend belum selesai
+### Backend tiruan kalau backend asli belum selesai
 
-Hanya untuk berlatih tampilan. **Jangan di-commit**, dan hapus sebelum menyerahkan tugas —
-data contoh tidak boleh tampil seolah-olah data nyata.
+Repo ini menyiapkan `backend/local/mock_weather_api.py`: server kecil yang membalas
+`GET /api/weather?city=...` dengan data contoh tujuh hari. Folder `backend/local/` sudah
+masuk `.gitignore`, jadi berkas ini **tidak akan ikut ter-commit**.
 
-Buat `frontend/public/contoh-bandung.json` berisi satu `WeatherReport` dengan tujuh entri
-`daily_weather`. Lalu sementara ubah satu baris di `api.ts`:
+```bash
+# terminal 1 — backend tiruan (boleh dijalankan tanpa uv)
+python3 backend/local/mock_weather_api.py
 
-```ts
-const response = await fetch('/contoh-bandung.json')
+# terminal 2 — frontend
+cd frontend
+npm run dev
 ```
 
-Setelah backend siap, kembalikan ke `/api/weather?city=...` dan hapus berkas JSON itu.
-Kalau kamu lupa, aplikasi akan menampilkan Bandung untuk kota apa pun — bug yang
-menyesatkan.
+Buka <http://localhost:5173>, lalu uji empat keadaan:
+
+| Kota yang diketik | Balasan tiruan | Yang dicek |
+| --- | --- | --- |
+| `Bandung` | 200 + 7 hari | Kartu dan daftar tampil |
+| `zzzzz` | 404 | Pesan "tidak ditemukan" |
+| `a` | 422 | Pesan permintaan tidak valid |
+| `error` | 502 | Pesan kegagalan layanan hulu |
+
+Aturan penting:
+
+- **Jangan memindahkan berkasnya keluar `backend/local/`.** Di luar folder itu, Git akan
+  melihatnya dan berkas tiruan bisa ikut ter-commit.
+- **Jangan memakai data tiruan sebagai bukti tugas.** Data contoh hanya untuk menguji
+  tampilan; laporan akhir harus memakai backend asli.
+- Saat backend asli siap, hentikan tiruan (`pkill -f mock_weather_api.py`), lalu jalankan
+  `uv run uvicorn weather_search.main:app --reload`. Proxy Vite tidak perlu diubah.
+

@@ -12,7 +12,7 @@ kosakata dari sini.
 | `current_weather.py` | ✅ | [current-weather](current-weather.md) |
 | `daily_weather.py` | ✅ | [daily-weather](daily-weather.md) |
 | `weather_report.py` | ✅ | [weather-report](weather-report.md) |
-| `__init__.py` | ⬜ | [init](init.md) — opsional, kemudahan inspeksi saja |
+| `__init__.py` | ✅ | [init](init.md) — re-export 4 model + `__all__` |
 
 ## Aturan lapisan
 
@@ -21,6 +21,19 @@ kosakata dari sini.
 - Aturan **bentuk** ditegakkan di sini (`Field(min_length=7, max_length=7)`).
   Aturan **bisnis** ("7 hari sebelum hari ini") milik `services/`.
 - Tanpa `__init__` tulisan sendiri. Alasannya di [`../../konsep.md`](../../konsep.md).
+
+## Tanpa method
+
+Tidak ada satu pun method di lapisan ini. `get_info()` yang disebut
+`docs/acuan/requirements.md` §8.3–8.5 sengaja belum dibuat karena belum ada pemakai.
+Kalau nanti dibutuhkan, bentuknya method biasa:
+
+```python
+def get_info(self) -> str:
+    return f"{self.name}, {self.country}"
+```
+
+Bukan `__init__`, dan bukan alasan untuk meninggalkan `BaseModel`.
 
 ## Keputusan bersama lapisan ini
 

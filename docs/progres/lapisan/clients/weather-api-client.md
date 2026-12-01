@@ -70,6 +70,114 @@ class WeatherAPIClient:
 Nama atribut mengikuti `docs/acuan/requirements.md` §8.2: `base_url` adalah Forecast
 API. Terasa janggal, tapi itu nama yang didokumentasikan.
 
+## Metode satu per satu
+
+Kelas ini punya lima method: satu konstruktor, satu helper privat, tiga pemanggil API.
+
+### `__init__(self) -> None`
+
+Menyiapkan objek: tiga alamat dan satu koneksi.
+
+| Bagian | Kenapa |
+| --- | --- |
+| `self._base_url` dan kawan-kawan | alamat dikumpulkan di satu tempat (NFR-07) |
+| `self._http = httpx.Client(timeout=10.0)` | koneksi dipakai ulang, dan tidak ada panggilan tanpa batas waktu |
+| awalan `_` | konvensi Python: "jangan dipakai dari luar kelas", bukan larangan keras |
+
+`-> None` berarti method ini tidak mengembalikan apa pun; tugasnya hanya menyiapkan.
+
+Yang bisa salah di sini: URL salah ketik (baru ketahuan saat method dipanggil, bukan
+saat objek dibuat), atau `timeout` lupa dipasang.
+
+### `_get(self, url: str, params: dict) -> dict`
+
+Jantung kelas. Semua panggilan HTTP lewat sini, sehingga penanganan error hanya
+ditulis sekali.
+
+| Baris | Tugas |
+| --- | --- |
+| `self._http.get(url, params=params)` | kirim permintaan; `params` diubah httpx menjadi query string |
+| `response.raise_for_status()` | ubah status 4xx/5xx menjadi exception |
+| `return response.json()` | ubah teks JSON menjadi `dict` Python |
+| `except httpx.HTTPError as exc` | tangkap gangguan jaringan **dan** status buruk |
+| `raise WeatherAPIError(...) from exc` | lempar error aplikasi, simpan penyebab asli |
+
+Yang **tidak** dilakukannya: memeriksa isi respons. `_get` tidak tahu apakah `results`
+ada, apakah `daily` berisi 7 hari, atau apakah `temperature_2m` tersedia. Itu tugas
+lapisan di atas.
+
+### `search_location(self, city: str) -> dict`
+
+| Parameter | Nilai | Kenapa |
+| --- | --- | --- |
+| `name` | `city` | kata kunci pencarian |
+| `count` | `1` | hanya butuh satu lokasi terbaik |
+| `language` | `"id"` | nama wilayah berbahasa Indonesia |
+
+Mengembalikan `dict` mentah. **Penting:** kalau kota tidak ditemukan, API tetap membalas
+status `200` dan `dict`-nya **tidak punya key `results`** sama sekali:
+
+```text
+'Bandung'  status=200 key=['results', 'generationtime_ms']
+'zzzzz'    status=200 key=['generationtime_ms']
+```
+
+Artinya "tidak ditemukan" **bukan** kegagalan HTTP. Karena itu jangan menulis
+`data["results"][0]` di dalam client — biarkan `services/` yang memeriksa lalu melempar
+`LocationNotFoundError`. Client tidak boleh menebak arti bisnis.
+
+### `get_current_weather(self, latitude: float, longitude: float) -> dict`
+
+| Parameter | Nilai | Kenapa |
+| --- | --- | --- |
+| `latitude`, `longitude` | koordinat hasil geocoding | API butuh koordinat, bukan nama |
+| `current` | `"temperature_2m,precipitation,weather_code"` | hanya tiga variabel yang dipakai |
+| `timezone` | `"auto"` | zona waktu lokasi, dipakai service untuk jendela tanggal |
+
+Bentuk hasil (sudah diuji): key teratas termasuk `timezone` (mis. `Asia/Jakarta`), dan
+`current` berisi `time`, `interval`, `temperature_2m`, `precipitation`, `weather_code`.
+
+Perhatikan: `timezone` ada di **luar** `current`. Service mengambilnya dari situ.
+
+### `get_historical_weather(self, latitude, longitude, start_date, end_date) -> dict`
+
+| Parameter | Nilai | Kenapa |
+| --- | --- | --- |
+| `start_date`, `end_date` | `"YYYY-MM-DD"` | Archive API hanya menerima format tanggal |
+| `daily` | `"temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code"` | ringkasan harian, bukan per jam |
+| `timezone` | `"auto"` | batas hari mengikuti lokasi |
+
+Hasilnya `daily` berisi **lima array paralel**, bukan tujuh objek:
+
+```json
+{"time": ["...7 tanggal..."], "temperature_2m_max": ["..."], "temperature_2m_min": ["..."],
+ "precipitation_sum": ["..."], "weather_code": ["..."]}
+```
+
+Menggabungkannya menjadi tujuh `DailyWeather` adalah tugas `services/` lewat `zip`.
+
+## Kosakata Python di kelas ini
+
+| Simbol | Arti |
+| --- | --- |
+| `self` | objek yang sedang dipakai; wajib jadi parameter pertama method |
+| `_nama` | konvensi "privat", bukan aturan bahasa |
+| `-> dict` | anotasi tipe nilai kembali (dokumentasi, tidak dipaksa saat runtime) |
+| `try / except` | jalankan, lalu tangkap jenis error tertentu |
+| `raise ... from exc` | lempar error baru sambil menyimpan error asli sebagai penyebab |
+
+## Siapa memutuskan apa
+
+| Pertanyaan | Dijawab oleh |
+| --- | --- |
+| Apakah permintaan berhasil secara jaringan? | `_get` |
+| Apakah kota ditemukan? | `services/` — client hanya mengembalikan apa adanya |
+| Apakah data lengkap 7 hari? | `services/` dan Pydantic |
+| Apakah nama field cocok dengan frontend? | `models/` |
+
+Pembagian ini yang membuat client bisa diuji tanpa internet: ia tidak punya pendapat
+tentang isi data.
+
 ## Keputusan 1 — satu `httpx.Client` di `__init__`
 
 `httpx.Client` memelihara koneksi. Membuat client baru tiap request berarti

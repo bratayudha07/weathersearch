@@ -31,6 +31,24 @@ TAHAP = [
     ("10", "main.py", SUMBER / "main.py"),
 ]
 
+# Tahap CRUD daftar pantau (versi 1.1). Dikerjakan setelah jalur utama hijau, jadi
+# sengaja diletakkan di daftar terpisah agar "tahap sekarang" tidak melompat.
+TAHAP_CRUD = [
+    ("12", "models/watchlist_item.py", SUMBER / "models" / "watchlist_item.py"),
+    (
+        "13",
+        "repositories/watchlist_repository.py",
+        SUMBER / "repositories" / "watchlist_repository.py",
+    ),
+    ("14", "services/watchlist_service.py", SUMBER / "services" / "watchlist_service.py"),
+    ("15", "services/comparison_service.py", SUMBER / "services" / "comparison_service.py"),
+    (
+        "16",
+        "controllers/watchlist_controller.py",
+        SUMBER / "controllers" / "watchlist_controller.py",
+    ),
+]
+
 
 def status(nomor: str, path: Path) -> str:
     """Belum ada, ada tapi kosong, masih stub, atau sudah diisi."""
@@ -58,9 +76,15 @@ def main() -> int:
     tes = sorted(folder_tes.glob("test_*.py")) if folder_tes.is_dir() else []
     print(f"{'11':>3}  {'tests/test_*.py':<36} {'ada' if tes else 'belum'}")
 
+    print()
+    print("Tahap CRUD (v1.1):")
+    for nomor, nama, path in TAHAP_CRUD:
+        print(f"{nomor:>3}  {nama:<36} {status(nomor, path)}")
+
     belum = [nama for nomor, nama, path in TAHAP if status(nomor, path) != "ada"]
     if not tes:
         belum.append("tests/")
+    belum += [nama for nomor, nama, path in TAHAP_CRUD if status(nomor, path) != "ada"]
 
     print()
     print("TAHAP SEKARANG :", belum[0] if belum else "selesai semua")
