@@ -1,12 +1,18 @@
 import os
 import sqlite3
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
+from typing import cast
 
 from weather_search.models.watchlist_item import WatchlistItem
 
 DB_DIR = Path(
-    os.environ.get("WEATHER_SEARCH_DB_DIR", Path.home() / ".local" / "share" / "weather-search")
+    os.environ.get(
+        "WEATHER_SEARCH_DB_DIR",
+        Path.home() / ".local" / "share" / "weather-search",
+    )
 )
 DB_PATH = DB_DIR / "weather_search.db"
 MAX_ITEMS = 5
@@ -22,7 +28,7 @@ def _get_db_path() -> str:
 
 
 @contextmanager
-def _connect():
+def _connect() -> Generator[sqlite3.Connection, None, None]:
     """Context manager koneksi SQLite dengan row_factory = sqlite3.Row."""
     path = _get_db_path()
     conn = sqlite3.connect(path)
@@ -33,10 +39,48 @@ def _connect():
         conn.close()
 
 
+def _fetch_one(
+    conn: sqlite3.Connection,
+    sql: str,
+    params: tuple[object, ...] = (),
+) -> sqlite3.Row | None:
+    """Satu baris hasil query, atau None.
+
+    Stub tipe `sqlite3` mengembalikan `Any`; cast di sini adalah satu-satunya
+    tempat "kita tahu bentuknya" dinyatakan ke pemeriksa tipe.
+    """
+    return cast(sqlite3.Row | None, conn.execute(sql, params).fetchone())
+
+
+def _fetch_all(
+    conn: sqlite3.Connection,
+    sql: str,
+    params: tuple[object, ...] = (),
+) -> list[sqlite3.Row]:
+    """Semua baris hasil query."""
+    return cast(list[sqlite3.Row], conn.execute(sql, params).fetchall())
+
+
+def _row_to_item(row: sqlite3.Row) -> WatchlistItem:
+    """Mengubah satu baris SQLite menjadi model. Nilai kolom dipetakan per field.
+
+    `row["kolom"]` bertipe `Any`; cast per field membuat pemeriksa tipe tahu
+    bentuknya, sementara Pydantic tetap memvalidasi nilainya saat runtime.
+    """
+    return WatchlistItem(
+        id=cast(int, row["id"]),
+        city=cast(str, row["city"]),
+        label=cast(str | None, row["label"]),
+        position=cast(int, row["position"]),
+        created_at=datetime.fromisoformat(cast(str, row["created_at"])),
+    )
+
+
 def init_schema() -> None:
     """Membuat tabel watchlist_item kalau belum ada."""
     with _connect() as conn:
-        conn.execute("""
+        _ = conn.execute(
+            """
             CREATE TABLE IF NOT EXISTS watchlist_item (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 city TEXT NOT NULL,
@@ -44,35 +88,26 @@ def init_schema() -> None:
                 position INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL
             )
-        """)
-        conn.execute("""
+            """
+        )
+        _ = conn.execute(
+            """
             CREATE UNIQUE INDEX IF NOT EXISTS idx_watchlist_city
             ON watchlist_item(city)
-        """)
+            """
+        )
         conn.commit()
-
-
-def _row_to_item(row: sqlite3.Row) -> WatchlistItem:
-    """Mengubah sqlite3.Row menjadi WatchlistItem."""
-    return WatchlistItem(
-        id=row["id"],
-        city=row["city"],
-        label=row["label"],
-        position=row["position"],
-        created_at=row["created_at"],
-    )
 
 
 def add(city: str, label: str | None, position: int) -> WatchlistItem:
     """Menambah item baru. Melempar ValueError kalau kota sudah ada atau melebihi batas."""
     with _connect() as conn:
-        # Cek duplikat
-        existing = conn.execute("SELECT 1 FROM watchlist_item WHERE city = ?", (city,)).fetchone()
-        if existing:
+        existing = _fetch_one(conn, "SELECT 1 FROM watchlist_item WHERE city = ?", (city,))
+        if existing is not None:
             raise ValueError(f"Kota '{city}' sudah ada di daftar pantau")
 
-        # Cek batas
-        count = conn.execute("SELECT COUNT(*) FROM watchlist_item").fetchone()[0]
+        count_row = _fetch_one(conn, "SELECT COUNT(*) FROM watchlist_item")
+        count = cast(int, count_row[0]) if count_row is not None else 0
         if count >= MAX_ITEMS:
             raise ValueError(f"Maksimal {MAX_ITEMS} kota")
 
@@ -83,20 +118,25 @@ def add(city: str, label: str | None, position: int) -> WatchlistItem:
             """,
             (city, label, position),
         )
-        conn.commit()
         item_id = cursor.lastrowid
-        row = conn.execute("SELECT * FROM watchlist_item WHERE id = ?", (item_id,)).fetchone()
+        if item_id is None:
+            raise RuntimeError("SQLite tidak mengembalikan id setelah INSERT")
+
+        conn.commit()
+        row = _fetch_one(conn, "SELECT * FROM watchlist_item WHERE id = ?", (item_id,))
+        if row is None:
+            raise RuntimeError(f"Item dengan id {item_id} hilang setelah INSERT")
         return _row_to_item(row)
 
 
 def list_all() -> list[WatchlistItem]:
     """Mengambil semua item, diurutkan oleh position lalu id."""
     with _connect() as conn:
-        rows = conn.execute("SELECT * FROM watchlist_item ORDER BY position, id").fetchall()
+        rows = _fetch_all(conn, "SELECT * FROM watchlist_item ORDER BY position, id")
         return [_row_to_item(r) for r in rows]
 
 
-def update(item_id: int, patch: dict) -> WatchlistItem:
+def update(item_id: int, patch: Mapping[str, str | int | None]) -> WatchlistItem:
     """Memperbarui field yang dikirim di patch. Field yang tidak dikirim tidak berubah."""
     if not patch:
         raise ValueError("Tidak ada field yang diupdate")
@@ -107,41 +147,43 @@ def update(item_id: int, patch: dict) -> WatchlistItem:
         raise ValueError("Field yang diizinkan: city, label, position")
 
     with _connect() as conn:
-        # Cek item ada
-        row = conn.execute("SELECT * FROM watchlist_item WHERE id = ?", (item_id,)).fetchone()
-        if not row:
+        row = _fetch_one(conn, "SELECT * FROM watchlist_item WHERE id = ?", (item_id,))
+        if row is None:
             raise ValueError(f"Item dengan id {item_id} tidak ditemukan")
 
         # Kalau update city, cek duplikat
         if "city" in patch:
-            dup = conn.execute(
+            dup = _fetch_one(
+                conn,
                 "SELECT 1 FROM watchlist_item WHERE city = ? AND id != ?",
                 (patch["city"], item_id),
-            ).fetchone()
-            if dup:
+            )
+            if dup is not None:
                 raise ValueError(f"Kota '{patch['city']}' sudah ada di daftar pantau")
 
         set_clause = ", ".join(f"{f} = ?" for f in fields)
         values = [patch[f] for f in fields] + [item_id]
-        conn.execute(
+        _ = conn.execute(
             f"UPDATE watchlist_item SET {set_clause} WHERE id = ?",
             values,
         )
         conn.commit()
 
-        row = conn.execute("SELECT * FROM watchlist_item WHERE id = ?", (item_id,)).fetchone()
+        row = _fetch_one(conn, "SELECT * FROM watchlist_item WHERE id = ?", (item_id,))
+        if row is None:
+            raise RuntimeError(f"Item dengan id {item_id} hilang setelah UPDATE")
         return _row_to_item(row)
 
 
 def delete(item_id: int) -> None:
     """Menghapus item berdasarkan id. Tidak error kalau id tidak ada (idempotent)."""
     with _connect() as conn:
-        conn.execute("DELETE FROM watchlist_item WHERE id = ?", (item_id,))
+        _ = conn.execute("DELETE FROM watchlist_item WHERE id = ?", (item_id,))
         conn.commit()
 
 
 def find_by_city(city: str) -> WatchlistItem | None:
     """Mencari item berdasarkan nama kota (case-sensitive)."""
     with _connect() as conn:
-        row = conn.execute("SELECT * FROM watchlist_item WHERE city = ?", (city,)).fetchone()
-        return _row_to_item(row) if row else None
+        row = _fetch_one(conn, "SELECT * FROM watchlist_item WHERE city = ?", (city,))
+        return _row_to_item(row) if row is not None else None

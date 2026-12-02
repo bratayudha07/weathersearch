@@ -598,9 +598,15 @@ class WeatherReport(BaseModel):
 **Client (`clients/weather_api_client.py`)**
 
 ```python
+from collections.abc import Mapping
+from typing import Any
+
 import httpx
 
 from exceptions import WeatherAPIError
+
+# Nilai yang boleh dikirim sebagai query string
+ParamValue = str | int | float
 
 
 class WeatherAPIClient:
@@ -612,7 +618,7 @@ class WeatherAPIClient:
         # Satu Client dipakai ulang agar koneksi HTTP tidak dibuka-tutup tiap request
         self._http = httpx.Client(timeout=timeout)
 
-    def _get(self, url: str, params: dict) -> dict:
+    def _get(self, url: str, params: Mapping[str, ParamValue]) -> dict[str, Any]:
         # Seluruh penanganan error HTTP dipusatkan di sini supaya Service tidak perlu tahu httpx
         try:
             response = self._http.get(url, params=params)
@@ -621,10 +627,10 @@ class WeatherAPIClient:
         except httpx.HTTPError as exc:
             raise WeatherAPIError("Layanan cuaca tidak dapat dihubungi.") from exc
 
-    def search_location(self, city: str) -> dict:
+    def search_location(self, city: str) -> dict[str, Any]:
         return self._get(self._geocoding_url, {"name": city, "count": 1, "language": "id"})
 
-    def get_current_weather(self, latitude: float, longitude: float) -> dict:
+    def get_current_weather(self, latitude: float, longitude: float) -> dict[str, Any]:
         return self._get(self._base_url, {
             "latitude": latitude,
             "longitude": longitude,
@@ -634,7 +640,7 @@ class WeatherAPIClient:
 
     def get_historical_weather(
         self, latitude: float, longitude: float, start_date: str, end_date: str
-    ) -> dict:
+    ) -> dict[str, Any]:
         return self._get(self._archive_url, {
             "latitude": latitude,
             "longitude": longitude,
@@ -740,7 +746,7 @@ def search_weather(
 
 ```python
 class FakeClient:
-    def search_location(self, city: str) -> dict:
+    def search_location(self, city: str) -> dict[str, Any]:
         return {}  # simulasi "lokasi tidak ditemukan" tanpa internet
 
 

@@ -7,7 +7,7 @@ mengembalikan `dict` mentah. Tidak tahu Pydantic, tidak tahu aturan bisnis.
 
 | Berkas | Status | Catatan |
 | --- | --- | --- |
-| `weather_api_client.py` | ⬜ | [weather-api-client](weather-api-client.md) (rencana) |
+| `weather_api_client.py` | ✅ | [weather-api-client](weather-api-client.md) — 3 method diuji ke API asli, `basedpyright` 0 warning |
 
 ## Prasyarat di luar lapisan ini
 

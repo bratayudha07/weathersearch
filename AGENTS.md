@@ -22,6 +22,7 @@ uv sync
 uv run uvicorn weather_search.main:app --reload
 uv run pytest
 uv run ruff check . && uv run ruff format .
+uv run basedpyright          # pemeriksaan tipe; wajib 0 error
 
 # database lokal daftar pantau (opsional, hanya untuk memeriksa isi)
 sqlite3 ~/.local/share/weather-search/weather_search.db '.tables'
@@ -62,6 +63,36 @@ Aturan lain yang wajib dipatuhi:
 6. `WeatherReport.daily_history` harus tepat 7 item — ditegakkan oleh Pydantic, bukan
    sekadar komentar.
 7. Baris perbandingan yang gagal diisi `report: null` + `error`, bukan angka `0`.
+
+## Pemeriksaan tipe (basedpyright)
+
+`uv run basedpyright` wajib **0 error** untuk seluruh `backend/`. Ini bukan gaya
+penulisan, melainkan kesepakatan bentuk data: begitu anotasi bohong, editor berhenti
+membantu dan bug baru ketahuan setelah data dari API sudah masuk.
+
+Aturan anotasi:
+
+1. Jangan menulis `dict`, `list`, `tuple`, atau `set` polos. Selalu beri isi:
+   `dict[str, int]`, `list[WatchlistItem]`, `tuple[object, ...]`.
+2. Parameter yang hanya **dibaca** memakai `Mapping[...]` dari `collections.abc`,
+   bukan `dict[...]`. Pemanggil tetap boleh mengirim `dict` biasa, dan `TypedDict`
+   hanya kompatibel dengan `Mapping`.
+3. Nilai kembali JSON memakai `dict[str, Any]`. `Any` di sini disengaja: bentuk JSON
+   Open-Meteo tidak dijamin, dan yang memvalidasinya adalah model Pydantic. Karena itu
+   `reportExplicitAny` dimatikan di `pyproject.toml`; `reportAny` tetap aktif, jadi
+   `Any` yang bocor ke kode bertipe tetap dilaporkan.
+4. Di luar batas JSON, jangan pakai `Any`. Kalau nilainya hanya diteruskan ke fungsi
+   lain, `object` cukup — misalnya payload mock untuk `json.dumps` cukup
+   `dict[str, object]`.
+5. Stub tipe `sqlite3` mengembalikan `Any`. Jangan biarkan menyebar: bungkus
+   `fetchone()`/`fetchall()` dalam helper yang memakai `cast`, lalu petakan kolom per
+   field ke model. Jangan pakai `cast(dict, ...)` ke TypedDict — basedpyright
+   melaporkannya sebagai `reportInvalidCast`.
+6. `@contextmanager` dianotasi `Generator[T, None, None]`, bukan `Iterator[T]`
+   (bentuk `Iterator` sudah deprecated dan dilaporkan `reportDeprecated`).
+
+Anotasi hilang setelah program berjalan. basedpyright **tidak** menggantikan tes:
+ia menangkap bentuk yang salah, bukan nilai yang salah.
 
 ## Penamaan
 
@@ -133,7 +164,8 @@ Aturan:
 
 ## Sebelum menyatakan selesai
 
-1. `uv run ruff check .` bersih dan `uv run pytest` lulus untuk tes yang ada.
+1. `uv run ruff check .` bersih, `uv run basedpyright` 0 error, dan `uv run pytest`
+   lulus untuk tes yang ada.
 2. `npm run build` sukses (type-check ikut jalan di dalamnya).
 3. Kalau menyentuh `vite.config.ts` atau `src/index.css`, cek cepat dengan
    `curl "http://localhost:5173/api/weather?city=Bandung"` — balasan JSON dari FastAPI

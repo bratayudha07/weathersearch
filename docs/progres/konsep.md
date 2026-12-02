@@ -89,6 +89,68 @@ Kalau kosakata penyedia data bocor ke atas, setiap lapisan jadi tahu detail sumb
 | bentuknya dipakai lebih dari satu tempat | nilai sekali pakai |
 | bentuknya dijanjikan ke pihak lain | argumen sederhana, mis. `city: str` |
 
+## `dict` polos, `Mapping`, dan `dict[str, Any]`
+
+`dict` tanpa isi kurung siku berarti `dict[Unknown, Unknown]`. Python menerimanya tanpa
+protes, tetapi **basedpyright** melaporkannya sebagai error karena isinya tidak diketahui.
+`ruff` tidak mengeluh — konfigurasinya hanya `E,F,I,UP,B` — jadi kalau ada error tipe,
+yang berbicara adalah basedpyright/Pylance, bukan ruff.
+
+| Anotasi | Kapan dipakai | Contoh di proyek ini |
+| --- | --- | --- |
+| `Mapping[str, ParamValue]` | parameter yang hanya **dibaca**, tidak diubah | `_get(url, params)` di `clients/` |
+| `dict[str, Any]` | nilai kembali JSON yang berlapis dan tidak dijamin bentuknya | `search_location()`, `get_current_weather()` |
+| `Mapping[str, str \| int \| None]` | data yang akan ditulis ke SQLite, sebagian field boleh kosong | `update(item_id, patch)` di `repositories/` |
+
+Kenapa `Mapping` untuk parameter, bukan `dict`:
+
+- fungsi yang hanya membaca tidak perlu hak menulis;
+- pemanggil tetap bisa mengirim `dict` biasa;
+- `TypedDict` hanya kompatibel dengan `Mapping`, **tidak** dengan `dict`, karena `dict`
+  bisa ditambahi key sembarangan.
+
+Kenapa `Any` di nilai kembali bukan kemalasan: JSON tidak punya skema yang bisa dijamin
+di sisi klien, dan yang menjinakkannya adalah model Pydantic di lapisan atas. Menulis
+`dict[str, str]` justru memunculkan error baru saat mengakses `data["results"][0]["latitude"]`.
+
+Anotasi ini tidak berpengaruh saat runtime. Gunanya hanya satu: salah tipe ketahuan di
+editor sebelum program dijalankan.
+
+### `Any` vs `object`
+
+basedpyright punya aturan tambahan `reportExplicitAny`: menulis `Any` secara eksplisit
+dianggap warning, karena `Any` mematikan pemeriksaan untuk semua yang menyentuhnya.
+Di proyek ini aturan itu **dimatikan** (`reportExplicitAny = "none"`), karena ada satu
+tempat yang memang tidak bisa diketik: nilai kembali JSON dari `httpx`. Yang tetap
+aktif adalah `reportAny` — begitu nilai `Any` itu dipakai di kode bertipe, warning
+muncul. Jadi batas JSON tetap dijaga, hanya tidak setiap penulisannya dihukum.
+
+| Pakai | Kapan |
+| --- | --- |
+| `Any` | nilai JSON yang benar-benar belum diketahui bentuknya dan akan divalidasi Pydantic |
+| `object` | nilai yang hanya **diteruskan** ke fungsi lain, mis. `json.dumps(payload)` |
+
+Kalau ragu, coba `object` dulu. Kalau pemeriksa tipe lalu mengeluh karena butuh
+operasi khusus, baru naik ke `Any` — dan batasi di satu tempat.
+
+### `@contextmanager` dan `Generator`
+
+Stub tipe `contextlib` menandai bentuk lama sebagai deprecated:
+
+```python
+from collections.abc import Generator
+
+@contextmanager
+def _connect() -> Generator[sqlite3.Connection, None, None]:
+    ...
+```
+
+`Iterator[T]` masih jalan, tetapi `ruff` dan basedpyright sama-sama menyarankannya
+pindah. Tiga parameter `Generator` adalah: nilai yang di-`yield`, nilai yang dikirim
+ke generator, dan nilai `return` — dua terakhir `None` karena `@contextmanager` tidak
+memakainya.
+
+
 ## Tipe di dalam tipe (composition)
 
 `WeatherReport` berisi `Location`, `CurrentWeather`, dan `list[DailyWeather]`.

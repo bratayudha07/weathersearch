@@ -4,11 +4,11 @@ Indeks catatan belajar. Panduan langkahnya tetap di
 [`../panduan/backend.md`](../panduan/backend.md). Catatan dipecah **per lapisan**,
 supaya satu bagian bisa dibaca sendiri tanpa menggulir semuanya.
 
-**Terakhir diperbarui:** 29 November 2026
-**Posisi sekarang:** `models/` dan `exceptions.py` selesai. Berikutnya
-`clients/weather_api_client.py` (baris 6) — prasyaratnya sudah tersedia. Tahap CRUD
-(baris 12 ke atas) baru dimulai setelah baris 1–11 hijau — lihat
-[alasannya](#urutan-pengerjaan).
+**Terakhir diperbarui:** 2 Desember 2026
+**Posisi sekarang:** `models/` (termasuk model CRUD), `exceptions.py`,
+`clients/weather_api_client.py`, dan `repositories/watchlist_repository.py` selesai.
+Berikutnya `services/weather_service.py` (baris 8), lalu service CRUD (baris 14–15)
+yang memakai client ini.
 
 ## Cek tahap
 
@@ -51,20 +51,21 @@ sampai berkas kerjanya ditulis dan lolos cek.
 | # | Berkas | Status | Lapisan | Catatan | Bukti |
 | --- | --- | --- | --- | --- | --- |
 | 0 | `uv sync` | ✅ | — | — | `uv run` berjalan, `uv.lock` ada |
+| 0 | `basedpyright` (dev) | ✅ | — | — | `uv run basedpyright` -> `0 errors, 0 warnings` |
 | 0 | `/docs` Uvicorn | ⬜ | — | — | belum dicek |
 | 1 | `models/location.py` | ✅ | [models](lapisan/models/README.md) | [location](lapisan/models/location.md) | JSON benar, data cacat ditolak, `ruff` bersih |
 | 2 | `models/current_weather.py` | ✅ | [models](lapisan/models/README.md) | [current-weather](lapisan/models/current-weather.md) | 4 cek lolos: fields, JSON, `int_parsing`, `ruff` |
 | 3 | `models/daily_weather.py` | ✅ | [models](lapisan/models/README.md) | [daily-weather](lapisan/models/daily-weather.md) | 6 field, `date` = `datetime.date`, tanggal mustahil ditolak |
 | 4 | `models/weather_report.py` | ✅ | [models](lapisan/models/README.md) | [weather-report](lapisan/models/weather-report.md) | 7 lolos, 1/6/8 ditolak, error di `daily_history.2.weather_code` |
-| 5 | `models/__init__.py` | ✅ | [models](lapisan/models/README.md) | [init](lapisan/models/init.md) | 316 byte, `__all__` 4 nama, `ruff` bersih |
-| 6 | `clients/weather_api_client.py` | ⬜ | [clients](lapisan/clients/README.md) | [weather-api-client](lapisan/clients/weather-api-client.md) (rencana) | butuh `exceptions.py` lebih dulu |
+| 5 | `models/__init__.py` | ✅ | [models](lapisan/models/README.md) | [init](lapisan/models/init.md) | `__all__` 6 nama, `ruff` bersih |
+| 6 | `clients/weather_api_client.py` | ✅ | [clients](lapisan/clients/README.md) | [weather-api-client](lapisan/clients/weather-api-client.md) | 3 method diuji ke API asli; kota tidak ada = 200 tanpa `results`; `basedpyright` 0 warning |
 | 7 | `exceptions.py` | ✅ | — | — | dua class terimpor, nama sesuai `AGENTS.md` aturan 5 |
 | 8 | `services/weather_service.py` | ⬜ | [services](lapisan/services/README.md) | — | belum dimulai |
 | 9 | `controllers/weather_controller.py` | ⬜ | [controllers](lapisan/controllers/README.md) | — | belum dimulai |
 | 10 | `main.py` | ⬜ | — | — | masih 3 baris stub |
 | 11 | `tests/` | ⬜ | — | — | belum dimulai |
-| 12 | `models/watchlist_item.py` | ⬜ | [models](lapisan/models/README.md) | — | v1.1: `WatchlistItem` + `Create` + `Update` |
-| 13 | `repositories/watchlist_repository.py` | ⬜ | [repositories](lapisan/repositories/README.md) | — | v1.1: Protocol + SQLite + `init_schema()` |
+| 12 | `models/watchlist_item.py` + `comparison_row.py` | ✅ | [models](lapisan/models/README.md) | [watchlist-item](lapisan/models/watchlist-item.md), [comparison-row](lapisan/models/comparison-row.md) | v1.1: 4 input cacat ditolak, JSON sesuai kontrak, `basedpyright` 0 error |
+| 13 | `repositories/watchlist_repository.py` | ✅ | [repositories](lapisan/repositories/README.md) | [watchlist-repository](lapisan/repositories/watchlist-repository.md) | v1.1: SQLite + `init_schema()`, smoke test CRUD lolos, `basedpyright` 0 error |
 | 14 | `services/watchlist_service.py` | ⬜ | [services](lapisan/services/README.md) | — | v1.1: validasi kota lewat client yang ada |
 | 15 | `services/comparison_service.py` | ⬜ | [services](lapisan/services/README.md) | — | v1.1: gagal per baris, bukan 502 global |
 | 16 | `controllers/watchlist_controller.py` | ⬜ | [controllers](lapisan/controllers/README.md) | — | v1.1: 201/204/404/409/422 |

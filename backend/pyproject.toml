@@ -19,9 +19,19 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "basedpyright>=1.40.2",
     "pytest>=9.2.0",
     "ruff>=0.17.5",
 ]
+
+[tool.basedpyright]
+# Mode "recommended" adalah bawaan basedpyright; ditulis eksplisit supaya tidak
+# berubah diam-diam saat versi baru mengubah default.
+typeCheckingMode = "recommended"
+# `Any` disengaja di satu tempat: nilai kembali JSON dari httpx. Aturan ini dimatikan
+# supaya batas JSON tidak memunculkan warning permanen; `reportAny` tetap aktif untuk
+# menangkap `Any` yang bocor ke kode bertipe.
+reportExplicitAny = "none"
 
 [tool.ruff]
 line-length = 100

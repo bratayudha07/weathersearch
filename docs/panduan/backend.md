@@ -132,6 +132,7 @@ from weather_search.models.location import Location
 ```bash
 cd backend
 uv sync
+uv run basedpyright   # 0 error; lihat "Cek tipe" di akhir Langkah 2
 uv run uvicorn weather_search.main:app --reload
 ```
 
@@ -259,18 +260,24 @@ menghemat setengah waktu debugging.**
 Di `clients/weather_api_client.py`, buat class `WeatherAPIClient` dengan:
 
 - `__init__`: tiga URL (forecast, geocoding, archive) + `self._http = httpx.Client(timeout=10.0)`
-- satu helper private `_get(url, params) -> dict`
+- satu helper private `_get(url, params) -> dict[str, Any]` (alasannya di bawah)
 - tiga method publik: `search_location`, `get_current_weather`, `get_historical_weather`
 
 Helper `_get` adalah inti kelas ini — semua penanganan error dikumpulkan di satu tempat:
 
 ```python
+from collections.abc import Mapping
+from typing import Any
+
 import httpx
 
 from weather_search.exceptions import WeatherAPIError
 
+# Nilai yang boleh dikirim sebagai query string: teks, bilangan bulat, pecahan.
+ParamValue = str | int | float
 
-    def _get(self, url: str, params: dict) -> dict:
+
+    def _get(self, url: str, params: Mapping[str, ParamValue]) -> dict[str, Any]:
         try:
             response = self._http.get(url, params=params)
             response.raise_for_status()
@@ -281,6 +288,22 @@ from weather_search.exceptions import WeatherAPIError
 
 Perhatikan `from exc`: itu menyimpan error asli sebagai "penyebab", sehingga saat
 debugging kamu tetap bisa melihat apakah masalahnya timeout, DNS, atau 500.
+
+#### Kenapa anotasinya sepanjang itu
+
+Menulis `params: dict` dan `-> dict` memang jalan di Python, tetapi **basedpyright**
+membacanya sebagai `dict[Unknown, Unknown]` dan melaporkannya sebagai error. Ada tiga
+pilihan di baris itu, dan semuanya disengaja:
+
+| Anotasi | Kenapa bukan yang lebih pendek |
+| --- | --- |
+| `Mapping[str, ParamValue]` | `_get` hanya **membaca** `params`, tidak menambah atau menghapus isinya. `Mapping` menyatakan itu, dan tetap menerima `dict` biasa dari pemanggil. `dict[str, ...]` juga sah, tetapi lebih sempit: `TypedDict` tidak bisa masuk ke sana |
+| `ParamValue = str \| int \| float` | Ini bentuk query string yang sebenarnya. Menulis `Any` membuang pemeriksaan tipe yang berguna — salah kirim list atau objek tidak ketahuan sampai httpx melempar error saat runtime |
+| `dict[str, Any]` (nilai kembali) | Isi JSON Open-Meteo berlapis: `data["results"]` adalah **list of dict**. `dict[str, str]` akan bohong dan memunculkan error baru saat kamu mengakses `data["results"][0]["latitude"]` |
+
+`Any` di nilai kembali bukan kemalasan: JSON tidak punya skema yang bisa dijamin di sisi
+klien. Yang menjinakkannya nanti adalah model Pydantic di `services/`, bukan anotasi di
+sini.
 
 Parameter yang dikirim tiap method (ambil dari dokumen requirements):
 
@@ -308,6 +331,25 @@ dugaanmu — buka lagi URL di browser dan bandingkan.
 > **Jebakan:** `except Exception` akan menelan bug logikamu sendiri (misalnya salah nama
 > variabel) dan melaporkannya sebagai "layanan bermasalah". Tangkap yang spesifik:
 > `httpx.HTTPError`.
+
+#### Cek tipe
+
+```bash
+uv run basedpyright
+```
+
+Harus **0 error**. Berkas ini yang paling sering memicunya, karena menerima dan
+mengembalikan JSON:
+
+| Pesan | Sebab | Perbaikan |
+| --- | --- | --- |
+| `Expected type arguments for generic class "dict"` | `params: dict` atau `-> dict` | `Mapping[str, ParamValue]`, `dict[str, Any]` |
+| `Type "X" is not assignable to "Y"` | anotasi tidak cocok dengan isi | perbaiki anotasinya, jangan matikan pemeriksaannya |
+| `Return type is Any` | method belum diberi anotasi nilai kembali | `-> dict[str, Any]` + `cast(dict[str, Any], response.json())` |
+| `... is not used; assign to variable "_"` | hasil `raise_for_status()` tidak dipakai | `_ = response.raise_for_status()` |
+
+Aturan lengkapnya ada di [`AGENTS.md`](../../AGENTS.md) bagian **Pemeriksaan tipe**.
+basedpyright memeriksa bentuk, bukan nilai: tes ke API asli tetap perlu.
 
 ---
 
@@ -517,8 +559,11 @@ tiap hari. Karena itu kita pakai **fake client**: objek yang punya method sama t
 menjawab dengan data karangan.
 
 ```python
+from typing import Any
+
+
 class FakeClient:
-    def search_location(self, city: str) -> dict:
+    def search_location(self, city: str) -> dict[str, Any]:
         return {}          # simulasi "kota tidak ditemukan"
 ```
 

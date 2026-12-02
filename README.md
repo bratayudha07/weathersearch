@@ -86,6 +86,7 @@ uv add --dev <paket>        # tambah dependency dev
 uv run pytest               # jalankan tes
 uv run ruff check .         # lint
 uv run ruff format .        # format
+uv run basedpyright         # cek tipe — wajib 0 error
 uv lock --upgrade-package <paket>
 
 # frontend — selalu dari folder frontend/

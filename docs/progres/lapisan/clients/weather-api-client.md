@@ -1,6 +1,6 @@
-# `weather_api_client.py` ⬜
+# `weather_api_client.py` ✅
 
-**Status:** belum dibuat — isi catatan ini **rencana + bahan belajar**
+**Status:** ✅ terverifikasi 2 Desember 2026 — tiga method diuji ke API asli
 **Berkas:** `backend/src/weather_search/clients/weather_api_client.py`
 
 ## Prasyarat: `exceptions.py` harus ada lebih dulu
@@ -23,9 +23,15 @@ Urutan pengerjaan yang benar: **exceptions, lalu client**, walaupun nomornya ter
 ## Rencana isi
 
 ```python
+from collections.abc import Mapping
+from typing import Any, cast
+
 import httpx
 
 from weather_search.exceptions import WeatherAPIError
+
+# Nilai yang boleh dikirim sebagai query string.
+ParamValue = str | int | float
 
 
 class WeatherAPIClient:
@@ -35,18 +41,18 @@ class WeatherAPIClient:
         self._archive_url = "https://archive-api.open-meteo.com/v1/archive"
         self._http = httpx.Client(timeout=10.0)
 
-    def _get(self, url: str, params: dict) -> dict:
+    def _get(self, url: str, params: Mapping[str, ParamValue]) -> dict[str, Any]:
         try:
             response = self._http.get(url, params=params)
-            response.raise_for_status()
-            return response.json()
+            _ = response.raise_for_status()
+            return cast(dict[str, Any], response.json())
         except httpx.HTTPError as exc:
             raise WeatherAPIError("Layanan cuaca tidak dapat dihubungi.") from exc
 
-    def search_location(self, city: str) -> dict:
+    def search_location(self, city: str) -> dict[str, Any]:
         return self._get(self._geocoding_url, {"name": city, "count": 1, "language": "id"})
 
-    def get_current_weather(self, latitude: float, longitude: float) -> dict:
+    def get_current_weather(self, latitude: float, longitude: float) -> dict[str, Any]:
         return self._get(self._base_url, {
             "latitude": latitude,
             "longitude": longitude,
@@ -56,7 +62,7 @@ class WeatherAPIClient:
 
     def get_historical_weather(
         self, latitude: float, longitude: float, start_date: str, end_date: str
-    ) -> dict:
+    ) -> dict[str, Any]:
         return self._get(self._archive_url, {
             "latitude": latitude,
             "longitude": longitude,
@@ -89,7 +95,7 @@ Menyiapkan objek: tiga alamat dan satu koneksi.
 Yang bisa salah di sini: URL salah ketik (baru ketahuan saat method dipanggil, bukan
 saat objek dibuat), atau `timeout` lupa dipasang.
 
-### `_get(self, url: str, params: dict) -> dict`
+### `_get(self, url: str, params: Mapping[str, ParamValue]) -> dict[str, Any]`
 
 Jantung kelas. Semua panggilan HTTP lewat sini, sehingga penanganan error hanya
 ditulis sekali.
@@ -97,8 +103,8 @@ ditulis sekali.
 | Baris | Tugas |
 | --- | --- |
 | `self._http.get(url, params=params)` | kirim permintaan; `params` diubah httpx menjadi query string |
-| `response.raise_for_status()` | ubah status 4xx/5xx menjadi exception |
-| `return response.json()` | ubah teks JSON menjadi `dict` Python |
+| `_ = response.raise_for_status()` | ubah status 4xx/5xx menjadi exception; `_ =` menandai hasil `Response` sengaja dibuang |
+| `return cast(dict[str, Any], response.json())` | ubah teks JSON menjadi `dict` Python; `cast` karena stub httpx mengetik `json()` sebagai `Any` |
 | `except httpx.HTTPError as exc` | tangkap gangguan jaringan **dan** status buruk |
 | `raise WeatherAPIError(...) from exc` | lempar error aplikasi, simpan penyebab asli |
 
@@ -106,7 +112,7 @@ Yang **tidak** dilakukannya: memeriksa isi respons. `_get` tidak tahu apakah `re
 ada, apakah `daily` berisi 7 hari, atau apakah `temperature_2m` tersedia. Itu tugas
 lapisan di atas.
 
-### `search_location(self, city: str) -> dict`
+### `search_location(self, city: str) -> dict[str, Any]`
 
 | Parameter | Nilai | Kenapa |
 | --- | --- | --- |
@@ -126,7 +132,7 @@ Artinya "tidak ditemukan" **bukan** kegagalan HTTP. Karena itu jangan menulis
 `data["results"][0]` di dalam client — biarkan `services/` yang memeriksa lalu melempar
 `LocationNotFoundError`. Client tidak boleh menebak arti bisnis.
 
-### `get_current_weather(self, latitude: float, longitude: float) -> dict`
+### `get_current_weather(self, latitude: float, longitude: float) -> dict[str, Any]`
 
 | Parameter | Nilai | Kenapa |
 | --- | --- | --- |
@@ -139,7 +145,7 @@ Bentuk hasil (sudah diuji): key teratas termasuk `timezone` (mis. `Asia/Jakarta`
 
 Perhatikan: `timezone` ada di **luar** `current`. Service mengambilnya dari situ.
 
-### `get_historical_weather(self, latitude, longitude, start_date, end_date) -> dict`
+### `get_historical_weather(self, latitude, longitude, start_date, end_date) -> dict[str, Any]`
 
 | Parameter | Nilai | Kenapa |
 | --- | --- | --- |
@@ -162,7 +168,7 @@ Menggabungkannya menjadi tujuh `DailyWeather` adalah tugas `services/` lewat `zi
 | --- | --- |
 | `self` | objek yang sedang dipakai; wajib jadi parameter pertama method |
 | `_nama` | konvensi "privat", bukan aturan bahasa |
-| `-> dict` | anotasi tipe nilai kembali (dokumentasi, tidak dipaksa saat runtime) |
+| `-> dict[str, Any]` | anotasi tipe nilai kembali (dokumentasi, tidak dipaksa saat runtime); `dict` polos ditolak basedpyright |
 | `try / except` | jalankan, lalu tangkap jenis error tertentu |
 | `raise ... from exc` | lempar error baru sambil menyimpan error asli sebagai penyebab |
 
@@ -233,12 +239,16 @@ NFR-07. Service dan controller tidak boleh menyebut URL Open-Meteo.
 
 ## Checklist verifikasi
 
-- [ ] `search_location("Bandung")` mengembalikan dict berisi `results`
-- [ ] `get_current_weather(-6.92, 107.61)` punya key `current`
-- [ ] `get_historical_weather(-6.92, 107.61, "2026-11-16", "2026-11-22")` punya `daily` dengan 7 tanggal
-- [ ] kegagalan jaringan menghasilkan `WeatherAPIError`, bukan exception `httpx` mentah
-- [ ] `grep -rn "httpx" src/weather_search/` hanya menemukan `clients/`
-- [ ] `uv run ruff check .` menghasilkan `All checks passed!`
+| Cek | Hasil 2 Des 2026 |
+| --- | --- |
+| `search_location("Bandung")` | `Kota Bandung Indonesia`, `-6.92222 / 107.60694` |
+| `search_location("zzzzz")` | `200`, tanpa key `results` |
+| `get_current_weather(-6.92, 107.61)` | `current` berisi `temperature_2m=23.7`, `precipitation=0.0`, `weather_code=3` |
+| `get_historical_weather(..., "2026-11-01", "2026-11-07")` | `daily` berisi 5 array, 7 tanggal |
+| kota salah / variabel salah | `WeatherAPIError` dengan `__cause__` `HTTPStatusError` 400 |
+| `grep -rn "httpx" src/weather_search/` | hanya `clients/weather_api_client.py` |
+| `uv run ruff check .` | `All checks passed!` |
+| `uv run basedpyright` | `0 errors, 0 warnings` |
 
 ## Hasil uji pendamping pada API asli (23 Nov 2026)
 
@@ -256,3 +266,23 @@ Contoh nilai nyata (16 Nov 2026): `time=2026-11-16`, `temperature_2m_max=32.5`,
 Catatan kecil: pencarian "Bandung" mengembalikan `name = "Kota Bandung"`, bukan
 "Bandung". Jadi cek di panduan yang mengharapkan `Bandung Indonesia` sebenarnya
 menghasilkan `Kota Bandung Indonesia`. Nama diambil apa adanya dari geocoding.
+
+
+## Kesalahan saat menulis sendiri (2 Des 2026)
+
+Tiga hal ini sempat masuk ke berkas dan baru ketahuan saat diuji/diperiksa:
+
+| Gejala | Sebab | Perbaikan |
+| --- | --- | --- |
+| `get_current_weather` selalu `WeatherAPIError` (HTTP 400) | parameter `current` ditulis `"temprature_2m,..."` | `"temperature_2m,..."` |
+| hasil geocoding berbahasa Inggris | parameter `"languange"` | `"language"` |
+| `def _get[T](...) -> dict[str, T]` | PEP 695 dipakai seolah `T` bisa diisi pemanggil; `T` tidak pernah diikat ke nilai apa pun, jadi hasilnya `dict[str, Unknown]` | `-> dict[str, Any]`, satu tipe untuk JSON mentah |
+
+Pelajaran: parameter query string adalah **nama yang ditentukan API**, bukan variabel
+Python. Salah satu huruf berarti parameter diabaikan (geocoding) atau ditolak `400`
+(forecast). Karena itu uji ke API asli tetap wajib walaupun `ruff` dan `basedpyright`
+sudah bersih.
+
+Soal `[T]`: generic berguna kalau `T` benar-benar muncul di parameter dan nilai
+kembali sekaligus (mis. `def first(items: list[T]) -> T`). Di sini tidak ada nilai
+masukan yang tipenya sama dengan isi JSON, jadi `T` hanya menambah kebingungan.

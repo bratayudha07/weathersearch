@@ -9,6 +9,10 @@ karena pola error cenderung berulang.
 | 19 Nov 2026 | `ModuleNotFoundError: No module named 'weather_search'` | perintah dijalankan dari repo root (tidak ada `pyproject.toml` di sana) | `cd backend` dulu |
 | 21 Nov 2026 | `WeatherReport` memakai `daily_weather`, padahal kontrak menyebut `daily_history`; semua validasi tetap lolos | nama field tidak dicocokkan dengan `AGENTS.md` aturan 5 / `requirements.md` §8.6 | ganti jadi `daily_history` sebelum lapisan atas memakainya |
 | 21 Nov 2026 | docstring menulis "Ringkasa" dan "Laporn"; `ruff` tetap bersih | salah ketik bukan error sintaks | dibetulkan manual |
+| 2 Des 2026 | basedpyright: `Expected type arguments for generic class "dict"` | `params: dict` / `patch: dict` / `payload: dict` polos | beri isi: `Mapping[str, ParamValue]`, `Mapping[str, str \| int \| None]`, `dict[str, object]` |
+| 2 Des 2026 | basedpyright: `Argument of type "str" cannot be assigned to parameter "created_at" of type "datetime"` | `_row_to_item` menulis `cast(str, row["created_at"])`, padahal model meminta `datetime` | `datetime.fromisoformat(cast(str, ...))` — SQLite menyimpan teks, model memakai `datetime` |
+| 2 Des 2026 | basedpyright: `The function "contextmanager" is deprecated` | `@contextmanager` dianotasi `Iterator[sqlite3.Connection]` | `Generator[sqlite3.Connection, None, None]` |
+| 2 Des 2026 | basedpyright: `Type Any is not allowed` di mock lokal | `dict[str, Any]` padahal nilainya hanya diteruskan ke `json.dumps` | `dict[str, object]` |
 
 ## Pelajaran: error "Field required" yang menyesatkan
 
@@ -46,3 +50,27 @@ kalau menyebut `cannot import name 'Location'` berarti soal isi berkas.
 Karena itu urutan pemeriksaan yang benar: baca kontrak → jalankan cek perilaku →
 baru `ruff`. Urutan terbalik membuat "All checks passed!" terasa seperti jaminan
 yang tidak pernah ia berikan.
+
+## Pelajaran: `ruff` dan `basedpyright` memeriksa hal berbeda
+
+`ruff` membaca **gaya dan sintaks**. `basedpyright` membaca **bentuk data**: apakah
+anotasi cocok dengan isinya, apakah `dict` diberi isi, apakah nilai `None` mungkin
+masuk ke tempat yang tidak menerimanya.
+
+| Contoh masalah | `ruff` | `basedpyright` |
+| --- | --- | --- |
+| `params: dict` | lolos | error `reportMissingTypeArgument` |
+| `cast(str, ...)` untuk field `datetime` | lolos | error `reportArgumentType` |
+| `Iterator[T]` pada `@contextmanager` | lolos (kecuali aturan UP) | warning `reportDeprecated` |
+| salah ketik nama field | lolos | error `reportAttributeAccessIssue` |
+
+Artinya: `ruff` bersih + `basedpyright` 0 error masih belum membuktikan program
+benar. Yang membuktikan tetap tes perilaku ke API asli atau ke SQLite sementara.
+
+Pasang sekali, lalu jalankan setiap selesai satu berkas:
+
+```bash
+cd backend
+uv add --dev basedpyright     # sudah dilakukan 2 Des 2026, tercatat di uv.lock
+uv run basedpyright
+```

@@ -12,7 +12,9 @@ kosakata dari sini.
 | `current_weather.py` | ✅ | [current-weather](current-weather.md) |
 | `daily_weather.py` | ✅ | [daily-weather](daily-weather.md) |
 | `weather_report.py` | ✅ | [weather-report](weather-report.md) |
-| `__init__.py` | ✅ | [init](init.md) — re-export 4 model + `__all__` |
+| `watchlist_item.py` | ✅ | [watchlist-item](watchlist-item.md) — v1.1 |
+| `comparison_row.py` | ✅ | [comparison-row](comparison-row.md) — v1.1 |
+| `__init__.py` | ✅ | [init](init.md) — re-export 6 model + `__all__` |
 
 ## Aturan lapisan
 

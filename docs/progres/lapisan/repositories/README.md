@@ -10,7 +10,7 @@ dimatikan, dan `clients/` bukan tempatnya — `clients/` adalah pintu ke interne
 
 | Berkas | Status | Catatan |
 | --- | --- | --- |
-| `watchlist_repository.py` | ⬜ | belum ditulis |
+| `watchlist_repository.py` | ✅ | [watchlist-repository](watchlist-repository.md) — lolos `ruff`, `basedpyright` 0 error, smoke test CRUD |
 
 Rancangan kolom, indeks unik, dan aturan perilaku ada di
 [`../../../acuan/requirements-crud.md`](../../../acuan/requirements-crud.md) §3 dan §6.

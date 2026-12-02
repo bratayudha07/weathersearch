@@ -281,6 +281,12 @@ Catatan: HTTPX digunakan di dalam class ini. Pengaturan timeout dan
 penanganan HTTP error dilakukan di sini agar detail komunikasi API tidak
 tersebar ke bagian lain.
 
+`dict` pada tanda tangan di atas adalah ringkasan agar mudah dibaca.
+Anotasi sebenarnya di kode: `params: Mapping[str, str | int | float]` dan
+nilai kembali `dict[str, Any]`, karena `dict` polos dibaca basedpyright
+sebagai `dict[Unknown, Unknown]`. Alasannya di
+[`../progres/konsep.md`](../progres/konsep.md).
+
 ### 8.3 `Location`
 
 **Tanggung jawab:** merepresentasikan lokasi yang ditemukan.
