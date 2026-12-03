@@ -7,7 +7,9 @@ mengantar hasilnya. Tidak memasak.
 
 | Berkas | Status | Catatan |
 | --- | --- | --- |
-| `weather_controller.py` | ⬜ | belum dibuat |
+| `weather_controller.py` | ⬜ | [weather-controller](weather-controller.md) — rencana + cara verifikasi |
+| `watchlist_controller.py` | ✅ | [watchlist-controller](watchlist-controller.md) — v1.1 |
+| `comparison_controller.py` | ⬜ | v1.1 — menunggu `services/weather_service.py` sebagai penyedia laporan |
 
 ## Alat FastAPI yang dipakai
 

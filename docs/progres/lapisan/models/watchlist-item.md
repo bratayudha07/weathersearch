@@ -64,6 +64,13 @@ Hasil:
 (`datetime('now')`), tetapi model adalah kosakata aplikasi: lapisan atas tidak perlu
 tahu format penyimpanan. Pydantic yang mengubahnya.
 
-Model ini **tidak** punya model `Create`/`Update` terpisah. Payload `POST` cukup
-divalidasi di service (`city` wajib, `label` opsional), karena bentuknya hanya tiga
-field dan menambah dua model berarti dua tempat yang harus dijaga selaras.
+Sejak CRUD diimplementasikan (3 Des 2026), berkas ini juga memuat dua model body:
+
+| Model | Dipakai | Catatan |
+| --- | --- | --- |
+| `WatchlistCreate` | `POST /api/watchlist` | `city` wajib, `label` opsional |
+| `WatchlistUpdate` | `PATCH /api/watchlist/{item_id}` | semua opsional |
+
+`WatchlistUpdate` perlu ada — bukan sekadar kerapian — karena PATCH harus bisa
+membedakan `{"label": null}` (sengaja mengosongkan) dari `label` yang tidak dikirim.
+Perbedaan itu hilang kalau body dibaca sebagai parameter `Body(None)` biasa.

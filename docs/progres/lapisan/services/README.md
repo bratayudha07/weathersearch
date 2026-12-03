@@ -7,7 +7,9 @@ dan memutuskan jendela tanggal mana yang diambil.
 
 | Berkas | Status | Catatan |
 | --- | --- | --- |
-| `weather_service.py` | ⬜ | belum dibuat |
+| `weather_service.py` | ⬜ | [weather-service](weather-service.md) — rencana + cara verifikasi |
+| `watchlist_service.py` | ✅ | [watchlist-service](watchlist-service.md) — v1.1 |
+| `comparison_service.py` | 🟨 | [comparison-service](comparison-service.md) — v1.1, menunggu `weather_service.py` |
 
 ## Aturan lapisan
 

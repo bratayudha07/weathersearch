@@ -14,3 +14,9 @@ class ComparisonRow(BaseModel):
     error: str | None = Field(
         default=None, description="Pesan error kalau gagal ambil data, null kalau sukses"
     )
+
+
+class ComparisonResponse(BaseModel):
+    """Body `GET /api/comparison`: satu baris per kota di daftar pantau."""
+
+    items: list[ComparisonRow] = Field(default_factory=list, description="Baris tabel perbandingan")

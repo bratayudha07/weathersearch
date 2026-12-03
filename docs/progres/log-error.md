@@ -13,6 +13,7 @@ karena pola error cenderung berulang.
 | 2 Des 2026 | basedpyright: `Argument of type "str" cannot be assigned to parameter "created_at" of type "datetime"` | `_row_to_item` menulis `cast(str, row["created_at"])`, padahal model meminta `datetime` | `datetime.fromisoformat(cast(str, ...))` — SQLite menyimpan teks, model memakai `datetime` |
 | 2 Des 2026 | basedpyright: `The function "contextmanager" is deprecated` | `@contextmanager` dianotasi `Iterator[sqlite3.Connection]` | `Generator[sqlite3.Connection, None, None]` |
 | 2 Des 2026 | basedpyright: `Type Any is not allowed` di mock lokal | `dict[str, Any]` padahal nilainya hanya diteruskan ke `json.dumps` | `dict[str, object]` |
+| 3 Des 2026 | `ruff`: `B008 Do not perform function call Depends in argument defaults` | `service: X = Depends(get_x)` | `service: Annotated[X, Depends(get_x)]` |
 
 ## Pelajaran: error "Field required" yang menyesatkan
 

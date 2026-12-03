@@ -90,19 +90,24 @@ def init_schema() -> None:
             )
             """
         )
+        # NOCASE: "bandung" dan "Bandung" dianggap kota yang sama.
         _ = conn.execute(
             """
-            CREATE UNIQUE INDEX IF NOT EXISTS idx_watchlist_city
-            ON watchlist_item(city)
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_watchlist_item_city
+            ON watchlist_item (city COLLATE NOCASE)
             """
         )
+        # Indeks lama (case-sensitive) dibuang supaya tidak ada dua aturan unik.
+        _ = conn.execute("DROP INDEX IF EXISTS idx_watchlist_city")
         conn.commit()
 
 
 def add(city: str, label: str | None, position: int) -> WatchlistItem:
     """Menambah item baru. Melempar ValueError kalau kota sudah ada atau melebihi batas."""
     with _connect() as conn:
-        existing = _fetch_one(conn, "SELECT 1 FROM watchlist_item WHERE city = ?", (city,))
+        existing = _fetch_one(
+            conn, "SELECT 1 FROM watchlist_item WHERE city = ? COLLATE NOCASE", (city,)
+        )
         if existing is not None:
             raise ValueError(f"Kota '{city}' sudah ada di daftar pantau")
 
@@ -155,7 +160,7 @@ def update(item_id: int, patch: Mapping[str, str | int | None]) -> WatchlistItem
         if "city" in patch:
             dup = _fetch_one(
                 conn,
-                "SELECT 1 FROM watchlist_item WHERE city = ? AND id != ?",
+                "SELECT 1 FROM watchlist_item WHERE city = ? COLLATE NOCASE AND id != ?",
                 (patch["city"], item_id),
             )
             if dup is not None:
@@ -183,7 +188,16 @@ def delete(item_id: int) -> None:
 
 
 def find_by_city(city: str) -> WatchlistItem | None:
-    """Mencari item berdasarkan nama kota (case-sensitive)."""
+    """Mencari item berdasarkan nama kota; huruf besar/kecil tidak dibedakan."""
     with _connect() as conn:
-        row = _fetch_one(conn, "SELECT * FROM watchlist_item WHERE city = ?", (city,))
+        row = _fetch_one(
+            conn, "SELECT * FROM watchlist_item WHERE city = ? COLLATE NOCASE", (city,)
+        )
+        return _row_to_item(row) if row is not None else None
+
+
+def find_by_id(item_id: int) -> WatchlistItem | None:
+    """Mencari item berdasarkan id."""
+    with _connect() as conn:
+        row = _fetch_one(conn, "SELECT * FROM watchlist_item WHERE id = ?", (item_id,))
         return _row_to_item(row) if row is not None else None

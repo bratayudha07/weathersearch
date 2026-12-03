@@ -16,12 +16,13 @@ catatan ini hanya mencatat **apa yang sudah dikerjakan dan buktinya**.
 | `_connect()` | `sqlite3.Connection` + `row_factory = sqlite3.Row`, selalu ditutup |
 | `_fetch_one()`, `_fetch_all()` | satu-satunya tempat `cast` untuk stub tipe `sqlite3` |
 | `_row_to_item()` | baris SQLite -> `WatchlistItem` |
-| `init_schema()` | `CREATE TABLE` + indeks unik `idx_watchlist_city`, idempoten |
+| `init_schema()` | `CREATE TABLE` + indeks unik `ux_watchlist_item_city` (`COLLATE NOCASE`), idempoten |
 | `add(city, label, position)` | tolak kota ganda dan item ke-6 (`MAX_ITEMS = 5`) |
 | `list_all()` | urut `position, id` |
 | `update(item_id, patch)` | hanya field yang dikirim; tolak kota ganda |
 | `delete(item_id)` | idempoten: id tidak ada bukan error |
-| `find_by_city(city)` | dipakai service untuk mencegah duplikat lebih awal |
+| `find_by_city(city)` | pencarian tanpa membedakan huruf besar/kecil |
+| `find_by_id(item_id)` | dipakai service untuk 404 sebelum `update`/`delete` |
 
 ## Keputusan yang perlu diingat
 
@@ -68,6 +69,7 @@ Hasil 2 Desember 2026:
 | `update` | label berubah, `created_at` tidak ikut berubah |
 | `find_by_city` | mengembalikan item yang benar |
 | `delete` | item hilang, item lain tetap |
+| `uv run pytest -v` | 13 tes repository lulus (3 Des 2026) |
 
 Smoke test sebelumnya juga membuktikan penolakan duplikat, penolakan item ke-6, dan
 `delete` untuk id yang tidak ada (tidak melempar error).
