@@ -7,9 +7,9 @@ mengantar hasilnya. Tidak memasak.
 
 | Berkas | Status | Catatan |
 | --- | --- | --- |
-| `weather_controller.py` | ⬜ | [weather-controller](weather-controller.md) — rencana + cara verifikasi |
+| `weather_controller.py` | ✅ | [weather-controller](weather-controller.md) — 7 Des 2026, HTTP 200/404/422 |
 | `watchlist_controller.py` | ✅ | [watchlist-controller](watchlist-controller.md) — v1.1 |
-| `comparison_controller.py` | ⬜ | v1.1 — menunggu `services/weather_service.py` sebagai penyedia laporan |
+| `comparison_controller.py` | ✅ | [comparison-controller](comparison-controller.md) — 7 Des 2026, selalu `200` |
 
 ## Alat FastAPI yang dipakai
 

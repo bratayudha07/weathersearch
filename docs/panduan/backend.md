@@ -118,12 +118,46 @@ belanja.
 | 5 | `controllers/weather_controller.py` | Terjemah HTTP ↔ Python | `curl` → status yang tepat |
 | 6 | `main.py` | Merakit semuanya | `/docs` menampilkan endpoint |
 
+Langkah 4 juga menambah satu berkas bantu, `weather_codes.py` (pemetaan kode cuaca), dan
+memakai `clients/weather_api.py` (Protocol bentuk client). Keduanya dijelaskan di §7.
+
 Semua file berada di `backend/src/weather_search/`. Nama impornya selalu diawali
 `weather_search.`, misalnya:
 
 ```python
 from weather_search.models.location import Location
 ```
+
+### 2.1 Kalau disuruh membuat berkas atau class baru, taruh di mana?
+
+Semua kode backend berada di `backend/src/weather_search/`. Jangan membuat folder
+baru kalau salah satu lapisan di bawah sudah cocok.
+
+| Yang kamu buat | Taruh di | Nama berkas / class |
+| --- | --- | --- |
+| Bentuk data (Pydantic) | `backend/src/weather_search/models/` | `<nama>.py`, class `PascalCase` |
+| Client HTTP | `backend/src/weather_search/clients/` | `<nama>_client.py`, class `<Nama>Client` |
+| Protocol bentuk client | `backend/src/weather_search/clients/` | `<nama>.py`, class `...` (turunan `Protocol`) |
+| Aturan bisnis | `backend/src/weather_search/services/` | `<nama>_service.py`, class `<Nama>Service` |
+| SQL / database | `backend/src/weather_search/repositories/` | `<nama>_repository.py` |
+| Endpoint FastAPI | `backend/src/weather_search/controllers/` | `<nama>_controller.py`, `APIRouter` |
+| Exception aplikasi | `backend/src/weather_search/exceptions.py` | class berakhiran `Error` |
+| Pemetaan/utilitas yang dipakai lebih dari satu lapisan | `backend/src/weather_search/<nama>.py` | fungsi atau konstanta |
+| Tes | `backend/tests/` | `test_<modul>.py` |
+| Catatan progres | `docs/progres/lapisan/<lapisan>/` | `<nama-berkas>.md` |
+
+Contoh nyata: pemetaan kode cuaca tidak diletakkan di dalam `weather_service.py`,
+tetapi di `backend/src/weather_search/weather_codes.py`, karena `exceptions.py` juga
+berada di root package dan pemetaan itu mungkin dipakai lapisan lain.
+
+Aturan tambahan:
+
+1. **Satu class utama per berkas.** Nama berkas memakai `snake_case`; nama class
+   `PascalCase`. `weather_service.py` berisi `WeatherService`.
+2. **Impor dari modul asal**, bukan lewat `__init__.py`:
+   `from weather_search.models.location import Location`.
+3. **Setelah menambah berkas**, perbarui tabel peta di §2 ini dan catatan progres di
+   `docs/progres/`. Berkas yang tidak tercatat akan terlupakan.
 
 ---
 
@@ -379,12 +413,23 @@ Tidak ada yang bisa dicek sekarang. Ini baru "dipakai" di langkah berikutnya.
 
 ```python
 class WeatherService:
-    def __init__(self, api_client) -> None:
-        self._api_client = api_client
+    def __init__(self, api_client: WeatherApi) -> None:
+        self._api_client: WeatherApi = api_client
 ```
 
 Kenapa repot-repot? Karena saat tes, kamu bisa memberi **client palsu** yang menjawab tanpa
 internet. Satu baris ini yang membuat bagian 11 (tes) mungkin dilakukan.
+
+### Di mana kode Langkah 4 diletakkan
+
+| Berkas | Isi | Yang kamu lakukan |
+| --- | --- | --- |
+| `backend/src/weather_search/clients/weather_api.py` | Protocol `WeatherApi` | sudah ada; cocokkan isinya |
+| `backend/src/weather_search/weather_codes.py` | tabel WMO + `weather_code_to_text` | **buat berkas baru** |
+| `backend/src/weather_search/services/weather_service.py` | class `WeatherService` | **isi berkas yang sudah ada** |
+
+Aturan penempatan umum ada di §2.1. Ketiga berkas ini sengaja dipisah: Protocol di
+`clients/`, pemetaan di root package, aturan bisnis di `services/`.
 
 ### Enam tahap `get_weather_report(city)`
 
@@ -397,19 +442,229 @@ internet. Satu baris ini yang membuat bagian 11 (tes) mungkin dilakukan.
 | 5 | `get_historical_weather(...)` → 7 `DailyWeather` | jumlah hari bukan 7 |
 | 6 | Susun `WeatherReport` | Pydantic menolak |
 
+### Bagian 0 — Protocol `WeatherApi`
+
+**Taruh di:** `backend/src/weather_search/clients/weather_api.py`
+
+Berkas ini kemungkinan sudah ada. Kalau belum, buat persis seperti ini:
+
+```python
+from typing import Any, Protocol
+
+
+class WeatherApi(Protocol):
+    """Bentuk client yang dibutuhkan service. Client asli dan fake sama-sama cocok."""
+
+    def search_location(self, city: str) -> dict[str, Any]: ...
+
+    def get_current_weather(self, latitude: float, longitude: float) -> dict[str, Any]: ...
+
+    def get_historical_weather(
+        self, latitude: float, longitude: float, start_date: str, end_date: str
+    ) -> dict[str, Any]: ...
+```
+
+`...` adalah isi method Protocol: tidak dijalankan, hanya mendeklarasikan tanda tangan.
+`WeatherAPIClient` dan `FakeClient` otomatis dianggap memenuhi `WeatherApi` selama punya
+tiga method dengan tanda tangan yang sama. Inilah yang membuat tes tanpa internet mungkin.
+
+> **Penting:** nama parameter Protocol harus sama dengan client asli. Client memakai
+> `search_location(self, city: str)`, jadi Protocol juga harus `city`, bukan `location`.
+> basedpyright membandingkan nama parameter saat mencocokkan Protocol. Kalau berkas
+> `weather_api.py` yang sudah ada masih memakai `location`, ganti satu kata itu.
+
+### Bagian 1 — `weather_codes.py` (berkas baru)
+
+**Taruh di:** `backend/src/weather_search/weather_codes.py`
+
+Kenapa di root package, bukan di `services/`? Karena pemetaan ini adalah kamus bersama,
+bukan aturan bisnis satu service. `exceptions.py` juga berada di root. Dengan satu modul,
+kode `61` selalu menjadi teks yang sama di cuaca saat ini maupun riwayat.
+
+```python
+"""Pemetaan kode cuaca WMO dari Open-Meteo menjadi teks Indonesia.
+
+Hanya ada di satu modul supaya kode 61 selalu menjadi teks yang sama, baik untuk
+cuaca saat ini maupun riwayat harian.
+"""
+
+from collections.abc import Mapping
+
+# Nama kode mengikuti tabel WMO yang dipakai Open-Meteo.
+WEATHER_CODE_TEXT: Mapping[int, str] = {
+    0: "Cerah",
+    1: "Cerah berawan",
+    2: "Berawan sebagian",
+    3: "Mendung",
+    45: "Berkabut",
+    48: "Kabut beku",
+    51: "Gerimis ringan",
+    53: "Gerimis sedang",
+    55: "Gerimis lebat",
+    56: "Gerimis beku ringan",
+    57: "Gerimis beku lebat",
+    61: "Hujan ringan",
+    63: "Hujan sedang",
+    65: "Hujan lebat",
+    66: "Hujan beku ringan",
+    67: "Hujan beku lebat",
+    71: "Salju ringan",
+    73: "Salju sedang",
+    75: "Salju lebat",
+    77: "Butir salju",
+    80: "Hujan lokal ringan",
+    81: "Hujan lokal sedang",
+    82: "Hujan lokal lebat",
+    85: "Hujan salju ringan",
+    86: "Hujan salju lebat",
+    95: "Badai petir",
+    96: "Badai petir dengan hujan es ringan",
+    99: "Badai petir dengan hujan es lebat",
+}
+
+
+def weather_code_to_text(code: int) -> str:
+    """Terjemahkan kode WMO; kode yang tidak dikenal tetap punya teks."""
+    return WEATHER_CODE_TEXT.get(code, "Tidak diketahui")
+```
+
+Perhatikan `.get(code, "Tidak diketahui")`, bukan `WEATHER_CODE_TEXT[code]`. Open-Meteo
+bisa mengirim kode baru yang belum ada di tabelmu; `[...]` akan melempar `KeyError`,
+sedangkan `.get` tetap memberi jawaban yang jujur.
+
+### Bagian 2 — `weather_service.py` (isi penuh)
+
+**Taruh di:** `backend/src/weather_search/services/weather_service.py`
+
+Ganti seluruh isi stub `...` dengan kode berikut. Kode ini sudah diuji: `ruff` bersih dan
+`basedpyright` 0 error/0 warning.
+
+```python
+import datetime as dt
+from collections.abc import Mapping
+from typing import cast
+from zoneinfo import ZoneInfo
+
+from pydantic import ValidationError
+
+from weather_search.clients.weather_api import WeatherApi
+from weather_search.exceptions import LocationNotFoundError, WeatherAPIError
+from weather_search.models.current_weather import CurrentWeather
+from weather_search.models.daily_weather import DailyWeather
+from weather_search.models.location import Location
+from weather_search.models.weather_report import WeatherReport
+from weather_search.weather_codes import weather_code_to_text
+
+
+class WeatherService:
+    def __init__(self, api_client: WeatherApi) -> None:
+        self._api_client: WeatherApi = api_client
+
+    def get_weather_report(self, city: str) -> WeatherReport:
+        # Tahap 1: cari lokasi. Kota yang tidak ada bukan error server.
+        raw_location = self._api_client.search_location(city)
+        results = raw_location.get("results")
+        if not results:
+            raise LocationNotFoundError(f"Kota '{city}' tidak ditemukan.")
+
+        try:
+            # Tahap 2: bentuk Location. Pydantic yang memvalidasi field-nya.
+            top = cast("Mapping[str, object]", results[0])
+            location = Location.model_validate(top)
+
+            # Tahap 3: cuaca saat ini.
+            raw_now = self._api_client.get_current_weather(
+                location.latitude, location.longitude
+            )
+            now = cast("Mapping[str, object]", raw_now["current"])
+            code_now = cast(int, now["weather_code"])
+            current = CurrentWeather(
+                temperature=cast(float, now["temperature_2m"]),
+                precipitation=cast(float, now["precipitation"]),
+                weather_code=code_now,
+                condition=weather_code_to_text(code_now),
+            )
+
+            # Tahap 4: "hari ini" mengikuti zona waktu lokasi, bukan server.
+            timezone = cast(str, raw_now["timezone"])
+            today = dt.datetime.now(ZoneInfo(timezone)).date()
+            raw_history = self._api_client.get_historical_weather(
+                location.latitude,
+                location.longitude,
+                (today - dt.timedelta(days=7)).isoformat(),
+                (today - dt.timedelta(days=1)).isoformat(),
+            )
+
+            # Tahap 5: lima array paralel -> satu DailyWeather per hari.
+            daily = cast("Mapping[str, list[object]]", raw_history["daily"])
+            days = [
+                dt.date.fromisoformat(day) for day in cast("list[str]", daily["time"])
+            ]
+            temp_maxes = cast("list[float]", daily["temperature_2m_max"])
+            temp_mins = cast("list[float]", daily["temperature_2m_min"])
+            rains = cast("list[float]", daily["precipitation_sum"])
+            codes = cast("list[int]", daily["weather_code"])
+            history = [
+                DailyWeather(
+                    date=day,
+                    temp_max=temp_max,
+                    temp_min=temp_min,
+                    precipitation=rain,
+                    weather_code=code,
+                    condition=weather_code_to_text(code),
+                )
+                for day, temp_max, temp_min, rain, code in zip(
+                    days, temp_maxes, temp_mins, rains, codes, strict=True
+                )
+            ]
+
+            # Tahap 6: Pydantic menolak laporan yang bukan tepat 7 hari.
+            return WeatherReport(
+                location=location,
+                current_weather=current,
+                daily_history=history,
+            )
+        except (ValidationError, KeyError, IndexError, TypeError, ValueError) as exc:
+            raise WeatherAPIError("Data cuaca dari penyedia tidak lengkap.") from exc
+```
+
+#### Apa yang dilakukan tiap bagian
+
+| Bagian | Kode kunci | Kenapa begitu |
+| --- | --- | --- |
+| Cari lokasi | `if not results: raise LocationNotFoundError(...)` | Kota tidak ada adalah 404, bukan 500. Client tidak melempar error untuk hasil kosong |
+| Bentuk `Location` | `Location.model_validate(top)` | Pydantic memeriksa `name`, `country`, `latitude`, `longitude` sekaligus |
+| Cuaca saat ini | `now["temperature_2m"]` → `temperature` | Nama field API dan model memang beda; pemetaan terjadi di sini |
+| Jendela tanggal | `today - 7` sampai `today - 1` | Tepat 7 hari, hari ini tidak ikut |
+| Riwayat | `zip(..., strict=True)` | Kalau jumlah array tidak sama, langsung error, bukan data tertukar diam-diam |
+| Laporan | `WeatherReport(...)` | `daily_history` divalidasi tepat 7 item oleh model |
+| Gagal bentuk data | `except (...): raise WeatherAPIError(...) from exc` | Pengguna melihat pesan jelas, bukan 500 tanpa keterangan |
+
+#### Kenapa ada banyak `cast(...)`
+
+`cast` **tidak mengubah nilai saat runtime**. Ia hanya memberi tahu basedpyright: "percaya
+padaku, ini bentuknya". Nilai asli tetap diperiksa Pydantic saat `model_validate` atau saat
+`CurrentWeather(...)` dibuat.
+
+Kenapa `Mapping[str, object]`, bukan `dict[str, Any]`? `Mapping` dipakai karena kita hanya
+**membaca** isinya. `object` dipakai karena `Any` mematikan pemeriksaan tipe; dengan
+`object`, setiap nilai harus di-`cast` ke bentuk yang kita harapkan, dan Pydantic tetap
+memvalidasi isinya.
+
+Tanpa `cast`, kode tetap jalan, tetapi basedpyright memberi warning `reportAny` karena
+nilai JSON bertipe `Any` bocor ke kode bertipe. Proyek ini menargetkan 0 error **dan**
+sedapat mungkin 0 warning untuk berkas baru. Kalau `cast` terasa berlebihan, boleh mulai
+tanpa `cast`; yang wajib adalah 0 error.
+
 ### Tiga bagian yang paling sering salah
 
 **a. Jendela tanggal harus ikut zona waktu lokasi.**
 
 ```python
-import datetime as dt
-from zoneinfo import ZoneInfo
-
-# ...
-        timezone = raw_now["timezone"]          # mis. "Asia/Jakarta", dari timezone=auto
-        today = dt.datetime.now(ZoneInfo(timezone)).date()
-        start = (today - dt.timedelta(days=7)).isoformat()
-        end = (today - dt.timedelta(days=1)).isoformat()
+timezone = cast(str, raw_now["timezone"])   # mis. "Asia/Jakarta", dari timezone=auto
+today = dt.datetime.now(ZoneInfo(timezone)).date()
+start = (today - dt.timedelta(days=7)).isoformat()
+end = (today - dt.timedelta(days=1)).isoformat()
 ```
 
 Kenapa bukan `dt.date.today()`? Karena itu tanggal **server**, bukan tanggal di kota yang
@@ -425,19 +680,18 @@ tidak ikut** dihitung sebagai riwayat.
 Archive API tidak mengirim 7 objek. Ia mengirim 5 daftar yang posisinya bersesuaian:
 
 ```python
-d = raw_hist["daily"]
 history = [
-    DailyWeather(date=day, temp_max=tmax, temp_min=tmin,
+    DailyWeather(date=day, temp_max=temp_max, temp_min=temp_min,
                  precipitation=rain, weather_code=code,
                  condition=weather_code_to_text(code))
-    for day, tmax, tmin, rain, code in zip(
-        d["time"], d["temperature_2m_max"], d["temperature_2m_min"],
-        d["precipitation_sum"], d["weather_code"],
+    for day, temp_max, temp_min, rain, code in zip(
+        days, temp_maxes, temp_mins, rains, codes, strict=True
     )
 ]
 ```
 
 Elemen ke-*i* di setiap daftar milik hari yang sama. `zip` mengambil kolom, bukan baris.
+`strict=True` membuat panjang yang berbeda langsung menjadi error.
 
 **c. Bungkus kegagalan bentuk data, jangan biarkan jadi error 500.**
 
@@ -446,15 +700,27 @@ belum ditangani, sehingga pengguna melihat 500 yang tidak informatif. Tangkap di
 lalu ubah:
 
 ```python
-from pydantic import ValidationError
-
-        try:
-            return WeatherReport(...)
-        except (ValidationError, KeyError) as exc:
-            raise WeatherAPIError("Data cuaca dari penyedia tidak lengkap.") from exc
+except (ValidationError, KeyError, IndexError, TypeError, ValueError) as exc:
+    raise WeatherAPIError("Data cuaca dari penyedia tidak lengkap.") from exc
 ```
 
+Jangan menangkap `WeatherAPIError` di sini. Error dari client (misalnya timeout) harus
+naik apa adanya supaya pesannya tidak tertimpa "data tidak lengkap".
+
 ### ✅ Cek
+
+Dari `backend/`, jalankan pemeriksaan statis lebih dulu:
+
+```bash
+uv run ruff check .
+uv run basedpyright
+```
+
+Harapan: `ruff` menulis **All checks passed!** dan basedpyright **0 errors, 0 warnings**
+untuk kedua berkas baru. Kalau ada warning `reportAny`, bandingkan dengan versi penuh di
+atas — biasanya ada `cast` yang terlewat.
+
+Lalu coba ke API asli (butuh internet):
 
 ```bash
 uv run python - <<'PY'
@@ -466,7 +732,22 @@ print(report.location.name, "|", report.current_weather.temperature, "C |", len(
 PY
 ```
 
-Harus keluar nama kota, suhu, dan **7**. Ini butuh internet.
+Harus keluar nama kota, suhu, dan **7**. Coba juga kota yang tidak ada:
+
+```bash
+uv run python - <<'PY'
+from weather_search.clients.weather_api_client import WeatherAPIClient
+from weather_search.exceptions import LocationNotFoundError
+from weather_search.services.weather_service import WeatherService
+
+try:
+    WeatherService(WeatherAPIClient()).get_weather_report("zzzzz")
+except LocationNotFoundError as exc:
+    print("benar, ditolak:", exc)
+PY
+```
+
+Harus keluar `benar, ditolak: Kota 'zzzzz' tidak ditemukan.`, bukan `KeyError`.
 
 > **Jebakan:** kalau jumlah hari bukan 7 dan kamu menambal dengan `min_length=0`, kamu
 > sedang menyembunyikan bug. Perbaiki penyebabnya (cek jendela tanggal), bukan aturannya.

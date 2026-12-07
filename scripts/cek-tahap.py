@@ -47,6 +47,11 @@ TAHAP_CRUD = [
         "controllers/watchlist_controller.py",
         SUMBER / "controllers" / "watchlist_controller.py",
     ),
+    (
+        "17",
+        "controllers/comparison_controller.py",
+        SUMBER / "controllers" / "comparison_controller.py",
+    ),
 ]
 
 

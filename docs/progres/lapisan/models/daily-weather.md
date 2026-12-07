@@ -5,6 +5,8 @@
 
 ## Isi final
 
+**Taruh di:** `backend/src/weather_search/models/daily_weather.py`
+
 ```python
 import datetime as dt
 

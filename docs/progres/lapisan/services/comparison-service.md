@@ -1,6 +1,6 @@
-# `comparison_service.py` 🟨
+# `comparison_service.py` ✅
 
-**Status:** 🟨 service + tes selesai; **endpoint menunggu `weather_service.py`**
+**Status:** ✅ service, tes, dan endpoint selesai (7 Desember 2026)
 **Berkas:** `backend/src/weather_search/services/comparison_service.py`
 
 ## Yang dibangun
@@ -13,6 +13,61 @@ Menyusun satu baris per kota pantau. Kegagalan satu kota tidak menggagalkan tabe
 | `ComparisonService(report_provider)` | provider disuntikkan, jadi tes tidak butuh internet |
 | `get_comparison()` | `list[ComparisonRow]`, urut seperti daftar pantau |
 
+## Isi final
+
+**Taruh di:** `backend/src/weather_search/services/comparison_service.py`
+
+```python
+"""Menyusun tabel perbandingan: satu baris per kota, gagal per baris."""
+
+from typing import Protocol
+
+from weather_search.exceptions import LocationNotFoundError, WeatherAPIError
+from weather_search.models.comparison_row import ComparisonRow
+from weather_search.models.weather_report import WeatherReport
+from weather_search.repositories import list_all
+
+
+class ReportProvider(Protocol):
+    """Bagian `WeatherService` yang dipakai di sini; tes bisa memakai objek palsu."""
+
+    def get_weather_report(self, city: str) -> WeatherReport: ...
+
+
+class ComparisonService:
+    """Tidak menggagalkan seluruh tabel hanya karena satu kota bermasalah."""
+
+    def __init__(self, report_provider: ReportProvider) -> None:
+        self._report_provider: ReportProvider = report_provider
+
+    def get_comparison(self) -> list[ComparisonRow]:
+        """Satu baris per item pantau, urut seperti daftar pantau."""
+        rows: list[ComparisonRow] = []
+        for item in list_all():
+            try:
+                report = self._report_provider.get_weather_report(item.city)
+            except (LocationNotFoundError, WeatherAPIError) as exc:
+                # Baris gagal tetap tampil dengan pesan, bukan suhu 0 atau data contoh.
+                rows.append(
+                    ComparisonRow(
+                        city=item.city,
+                        label=item.label,
+                        report=None,
+                        error=str(exc),
+                    )
+                )
+            else:
+                rows.append(
+                    ComparisonRow(
+                        city=item.city,
+                        label=item.label,
+                        report=report,
+                        error=None,
+                    )
+                )
+        return rows
+```
+
 ## Keputusan
 
 | Keputusan | Alasan |
@@ -22,15 +77,16 @@ Menyusun satu baris per kota pantau. Kegagalan satu kota tidak menggagalkan tabe
 | `report=None` + `error=str(exc)` | larangan `AGENTS.md` aturan 7: jangan isi suhu `0` sebagai pengganti |
 | urutan mengikuti repository | satu sumber urutan; service tidak menyortir ulang |
 
-## Yang belum bisa dikerjakan
+## Hubungan dengan controller
 
-`ComparisonService` butuh objek yang punya `get_weather_report(city)`, yaitu
-`WeatherService` di jalur utama. Berkas itu belum ada, jadi:
+`WeatherService` sudah ada, jadi `ComparisonService` sudah dipakai di jalur utama:
 
-- controller `comparison_controller.py` belum ditulis;
-- `GET /api/comparison` belum terdaftar di `main.py`.
+- `controllers/comparison_controller.py` menerima `ComparisonService` lewat
+  `Depends`;
+- `GET /api/comparison` terdaftar di `main.py` dan selalu membalas `200`.
 
-Tes service tetap bisa jalan karena memakai `FakeProvider`.
+Controller-nya tidak menambah aturan bisnis; ia hanya membungkus hasil
+`get_comparison()` menjadi `ComparisonResponse`.
 
 ## Bukti verifikasi
 

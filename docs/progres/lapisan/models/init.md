@@ -8,20 +8,36 @@
 
 ## Isi final
 
+**Taruh di:** `backend/src/weather_search/models/__init__.py`
+
 ```python
+from weather_search.models.comparison_row import ComparisonResponse, ComparisonRow
 from weather_search.models.current_weather import CurrentWeather
 from weather_search.models.daily_weather import DailyWeather
 from weather_search.models.location import Location
+from weather_search.models.watchlist_item import WatchlistCreate, WatchlistItem, WatchlistUpdate
 from weather_search.models.weather_report import WeatherReport
 
-__all__ = ["CurrentWeather", "DailyWeather", "Location", "WeatherReport"]
+__all__ = [
+    "CurrentWeather",
+    "DailyWeather",
+    "Location",
+    "WeatherReport",
+    "WatchlistItem",
+    "ComparisonRow",
+    "ComparisonResponse",
+    "WatchlistCreate",
+    "WatchlistUpdate",
+]
 ```
+
+Daftar ini ikut bertambah saat v1.1 menambahkan `watchlist_item` dan `comparison_row`.
 
 ## Apa gunanya
 
 | Manfaat | Contoh |
 | --- | --- |
-| **inspeksi** | `dir(weather_search.models)` menampilkan empat nama; IDE memberi autocomplete |
+| **inspeksi** | `dir(weather_search.models)` menampilkan sembilan nama; IDE memberi autocomplete |
 | **REPL** | `from weather_search.models import *` lalu `WeatherReport.model_json_schema()` |
 | **`__all__`** | daftar resmi "apa yang publik" untuk tooling dan dokumentasi |
 
@@ -50,7 +66,7 @@ Akibatnya: impor tidak jujur, biaya muat naik, dan risiko siklus. Karena itu
 
 ## Checklist verifikasi
 
-- [x] `uv run python -c "import weather_search.models as m; print(m.__all__)"` → empat nama
+- [x] `uv run python -c "import weather_search.models as m; print(m.__all__)"` → sembilan nama
 - [x] `uv run python -c "import weather_search.models as m; print(m.Location)"` → class, bukan `AttributeError`
 - [x] `uv run ruff check .` → `All checks passed!`
 - [x] `grep -rn "from weather_search.models import" src/` → kosong (kode impor dari modul asal)

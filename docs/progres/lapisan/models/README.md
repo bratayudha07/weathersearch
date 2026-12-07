@@ -14,7 +14,7 @@ kosakata dari sini.
 | `weather_report.py` | ✅ | [weather-report](weather-report.md) |
 | `watchlist_item.py` | ✅ | [watchlist-item](watchlist-item.md) — v1.1 |
 | `comparison_row.py` | ✅ | [comparison-row](comparison-row.md) — v1.1 |
-| `__init__.py` | ✅ | [init](init.md) — re-export 6 model + `__all__` |
+| `__init__.py` | ✅ | [init](init.md) — re-export 9 nama + `__all__` |
 
 ## Aturan lapisan
 

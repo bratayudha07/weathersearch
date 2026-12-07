@@ -14,6 +14,10 @@ karena pola error cenderung berulang.
 | 2 Des 2026 | basedpyright: `The function "contextmanager" is deprecated` | `@contextmanager` dianotasi `Iterator[sqlite3.Connection]` | `Generator[sqlite3.Connection, None, None]` |
 | 2 Des 2026 | basedpyright: `Type Any is not allowed` di mock lokal | `dict[str, Any]` padahal nilainya hanya diteruskan ke `json.dumps` | `dict[str, object]` |
 | 3 Des 2026 | `ruff`: `B008 Do not perform function call Depends in argument defaults` | `service: X = Depends(get_x)` | `service: Annotated[X, Depends(get_x)]` |
+| 7 Des 2026 | basedpyright: `Argument of type "float" cannot be assigned to parameter "code" of type "int"` di `weather_code_to_text` | `cast("list[float]", daily["weather_code"])`; `cast` hanya menipu pemeriksa tipe, bukan mengubah nilai | `cast("list[int]", daily["weather_code"])`, karena kode WMO dan `DailyWeather.weather_code` bertipe `int` |
+| 7 Des 2026 | basedpyright: `"search_location" is an incompatible type ... Parameter name mismatch: "location" versus "city"` | `WeatherApi` Protocol memakai `location`, client memakai `city`; nama parameter ikut dibandingkan saat mencocokkan Protocol | samakan nama parameter Protocol dengan client: `search_location(self, city: str)` |
+| 7 Des 2026 | `LocationNotFoundError` menampilkan `Kota '{city}' tidak ditemukan.` secara literal | string tidak diberi awalan `f` | `f"Kota '{city}' tidak ditemukan."` |
+| 7 Des 2026 | basedpyright: puluhan `warning: Type of "get" is unknown (reportUnknownMemberType)` di tes `TestClient` | Starlette mengetik `TestClient` lewat `httpx2`; paket itu belum terpasang, jadi method-nya tidak dikenal | matikan dua aturan khusus berkas tes HTTP: `# pyright: reportUnknownMemberType=false, reportUnknownVariableType=false`; instal `httpx2` dicatat sebagai keputusan tertunda |
 
 ## Pelajaran: error "Field required" yang menyesatkan
 

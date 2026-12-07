@@ -13,7 +13,9 @@ mengembalikan `dict` mentah. Tidak tahu Pydantic, tidak tahu aturan bisnis.
 
 `backend/src/weather_search/exceptions.py` harus ada lebih dulu, karena client
 mengimpor `WeatherAPIError` dari sana. Nomor di panduan menaruhnya setelah client,
-padahal ketergantungannya terbalik. Isinya cukup dua class kosong.
+padahal ketergantungannya terbalik. Isinya empat class kosong (dua untuk cuaca, dua
+untuk daftar pantau); kode lengkapnya ada di
+[weather-api-client](weather-api-client.md).
 
 ## Aturan lapisan
 

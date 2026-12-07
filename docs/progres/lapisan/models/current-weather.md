@@ -5,6 +5,8 @@
 
 ## Isi final
 
+**Taruh di:** `backend/src/weather_search/models/current_weather.py`
+
 ```python
 from pydantic import BaseModel
 
@@ -67,8 +69,8 @@ secara eksplisit. Ini berbeda dari `Location`, yang bisa dituang langsung dengan
 ### c. `condition` hanya menyimpan
 
 Model tidak tahu dan tidak peduli apakah kode 53 memang "Gerimis sedang". Teksnya
-dibuat di satu modul pemetaan yang letaknya masih ditunda (lihat
-[`keputusan.md`](../../keputusan.md)).
+dibuat di satu modul pemetaan `backend/src/weather_search/weather_codes.py` (lihat
+[`../services/weather-service.md`](../services/weather-service.md) bagian Kode penuh).
 
 ### d. Tanpa `get_info()`
 

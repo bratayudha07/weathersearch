@@ -7,11 +7,11 @@ setelah keputusan diambil, dan pindahkan alasannya ke catatan langkah terkait.
 
 | Hal | Pilihan yang terbuka | Kapan diputuskan |
 | --- | --- | --- |
-| letak pemetaan `weather_code → condition` | satu modul khusus vs fungsi di model | saat masuk `clients/`/`services/`; `AGENTS.md` aturan 4 melarang duplikasi |
 | `get_info()` di tiap model | tambah vs lewati | hanya kalau ada pemakai (REQUIREMENTS menyebut "jika diperlukan") |
 | batasan `Field(...)` | mis. nama tidak boleh kosong | setelah semua model berjalan |
 | penutupan `httpx.Client` | dibiarkan terbuka vs ditutup lewat `lifespan` FastAPI | saat `main.py` dirakit (langkah 10); untuk sekarang diterima terbuka |
 | optimasi perbandingan | satu request multi-koordinat vs satu request per kota | hanya kalau tabel terasa lambat; bentuk respons per baris sudah tetap |
+| `httpx2` untuk `TestClient` | pasang `httpx2` vs biarkan dua aturan basedpyright dimatikan di tes HTTP | kalau tes HTTP bertambah banyak; sekarang `httpx2` masih memunculkan `StarletteDeprecationWarning` dan mengubah cara import tes |
 
 ## Sudah diputuskan
 
@@ -20,10 +20,11 @@ setelah keputusan diambil, dan pindahkan alasannya ke catatan langkah terkait.
 | nama field mengikuti kontrak JSON (`name`, bukan `nama`) | dipakai Open-Meteo dan frontend; mengganti nama = `undefined` di UI |
 | `weather_code: int` | tabel pemetaan `{61: "Hujan"}` butuh kunci angka; `str` → `KeyError` atau teks salah tanpa error |
 | `latitude`/`longitude`: `float` | dikirim ke API sebagai angka, dipakai berhitung |
-| `models/__init__.py` berisi re-export 4 model + `__all__` | memudahkan REPL dan autocomplete; kode aplikasi tetap impor dari modul asal (`AGENTS.md`) |
+| `models/__init__.py` berisi re-export 6 model + 3 model request + `__all__` | memudahkan REPL dan autocomplete; kode aplikasi tetap impor dari modul asal (`AGENTS.md`) |
 | tanpa `__init__` tulisan sendiri | `BaseModel` sudah menyediakan, plus validasi |
 | `date: dt.date` (bukan `str`) | tanggal mustahil tertolak, selisih hari bisa dihitung; JSON tetap ISO |
 | `daily_history` sebagai nama field | kontrak `AGENTS.md` aturan 5 dan `requirements.md` §8.6 |
+| pemetaan `weather_code → condition` di `weather_search/weather_codes.py` | satu kamus dipakai cuaca saat ini dan riwayat; model tidak perlu tahu tabel WMO, dan `exceptions.py` juga sudah di root package |
 | CRUD memakai entitas `watchlist_item` | tabel perbandingan hanya `Read`; CRUD butuh entitas yang bisa dibuat dan dihapus. Daftar pantau juga jadi sumber isi tabel, bukan tempelan |
 | penyimpanan SQLite lewat `sqlite3` bawaan | data bertahan setelah restart, tanpa dependency baru sehingga `uv.lock` tidak berubah |
 | berkas database di `~/.local/share/weather-search/` | permintaan pemilik proyek: data lokal per pengguna sistem operasi; bisa dialihkan lewat `WEATHER_SEARCH_DB` untuk tes |

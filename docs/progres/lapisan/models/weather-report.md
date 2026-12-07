@@ -5,6 +5,8 @@
 
 ## Isi final
 
+**Taruh di:** `backend/src/weather_search/models/weather_report.py`
+
 ```python
 from pydantic import BaseModel, Field
 

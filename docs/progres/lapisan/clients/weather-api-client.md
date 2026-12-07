@@ -6,8 +6,11 @@
 ## Prasyarat: `exceptions.py` harus ada lebih dulu
 
 Nomor di panduan menaruh client sebelum exceptions, padahal client mengimpor
-`WeatherAPIError` dari sana. Jadi untuk langkah ini, tulis dulu
-`backend/src/weather_search/exceptions.py` (isinya hanya dua class kosong):
+`WeatherAPIError` dari sana. Jadi untuk langkah ini, tulis dulu exceptions.
+
+**Taruh di:** `backend/src/weather_search/exceptions.py`
+
+Versi 1.1 menambah dua exception daftar pantau, jadi isi penuhnya empat class:
 
 ```python
 class LocationNotFoundError(Exception):
@@ -16,11 +19,24 @@ class LocationNotFoundError(Exception):
 
 class WeatherAPIError(Exception):
     """Open-Meteo tidak dapat dihubungi atau membalas dengan error."""
+
+
+class WatchlistItemNotFoundError(Exception):
+    """Id daftar pantau tidak ada di database."""
+
+
+class WatchlistConflictError(Exception):
+    """Permintaan bentrok dengan isi daftar: kota ganda atau batas jumlah terlampaui."""
 ```
+
+Client hanya memakai `WeatherAPIError`; tiga class lain dipakai `services/` dan
+`controllers/`.
 
 Urutan pengerjaan yang benar: **exceptions, lalu client**, walaupun nomornya terbalik.
 
-## Rencana isi
+## Isi final
+
+**Taruh di:** `backend/src/weather_search/clients/weather_api_client.py`
 
 ```python
 from collections.abc import Mapping
@@ -30,16 +46,15 @@ import httpx
 
 from weather_search.exceptions import WeatherAPIError
 
-# Nilai yang boleh dikirim sebagai query string.
 ParamValue = str | int | float
 
 
 class WeatherAPIClient:
     def __init__(self) -> None:
-        self._base_url = "https://api.open-meteo.com/v1/forecast"
-        self._geocoding_url = "https://geocoding-api.open-meteo.com/v1/search"
-        self._archive_url = "https://archive-api.open-meteo.com/v1/archive"
-        self._http = httpx.Client(timeout=10.0)
+        self._base_url: str = "https://api.open-meteo.com/v1/forecast"
+        self._geocoding_url: str = "https://geocoding-api.open-meteo.com/v1/search"
+        self._archive_url: str = "https://archive-api.open-meteo.com/v1/archive"
+        self._http: httpx.Client = httpx.Client(timeout=10.0)
 
     def _get(self, url: str, params: Mapping[str, ParamValue]) -> dict[str, Any]:
         try:
@@ -53,24 +68,30 @@ class WeatherAPIClient:
         return self._get(self._geocoding_url, {"name": city, "count": 1, "language": "id"})
 
     def get_current_weather(self, latitude: float, longitude: float) -> dict[str, Any]:
-        return self._get(self._base_url, {
-            "latitude": latitude,
-            "longitude": longitude,
-            "current": "temperature_2m,precipitation,weather_code",
-            "timezone": "auto",
-        })
+        return self._get(
+            self._base_url,
+            {
+                "latitude": latitude,
+                "longitude": longitude,
+                "current": "temperature_2m,precipitation,weather_code",
+                "timezone": "auto",
+            },
+        )
 
     def get_historical_weather(
         self, latitude: float, longitude: float, start_date: str, end_date: str
     ) -> dict[str, Any]:
-        return self._get(self._archive_url, {
-            "latitude": latitude,
-            "longitude": longitude,
-            "start_date": start_date,
-            "end_date": end_date,
-            "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code",
-            "timezone": "auto",
-        })
+        return self._get(
+            self._archive_url,
+            {
+                "latitude": latitude,
+                "longitude": longitude,
+                "start_date": start_date,
+                "end_date": end_date,
+                "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code",
+                "timezone": "auto",
+            },
+        )
 ```
 
 Nama atribut mengikuti `docs/acuan/requirements.md` §8.2: `base_url` adalah Forecast

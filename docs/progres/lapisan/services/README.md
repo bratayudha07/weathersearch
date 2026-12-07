@@ -7,9 +7,9 @@ dan memutuskan jendela tanggal mana yang diambil.
 
 | Berkas | Status | Catatan |
 | --- | --- | --- |
-| `weather_service.py` | ⬜ | [weather-service](weather-service.md) — rencana + cara verifikasi |
+| `weather_service.py` | ✅ | [weather-service](weather-service.md) — 7 Des 2026, uji API asli + `basedpyright` 0 error |
 | `watchlist_service.py` | ✅ | [watchlist-service](watchlist-service.md) — v1.1 |
-| `comparison_service.py` | 🟨 | [comparison-service](comparison-service.md) — v1.1, menunggu `weather_service.py` |
+| `comparison_service.py` | ✅ | [comparison-service](comparison-service.md) — 7 Des 2026, endpoint terhubung |
 
 ## Aturan lapisan
 
@@ -65,7 +65,9 @@ Satu-satunya method publik.
 3. **Bungkus kegagalan bentuk data.** `ValidationError` / `KeyError` diubah menjadi
    `WeatherAPIError`, jangan dibiarkan jadi 500 tanpa pesan.
 
-## Harus diputuskan sebelum menulis
+## Pemetaan kode cuaca
 
-Letak modul pemetaan `weather_code -> condition` — lihat
-[`../../keputusan.md`](../../keputusan.md). `AGENTS.md` aturan 3 melarang duplikasi.
+Pemetaan `weather_code -> condition` ada di satu modul:
+`backend/src/weather_search/weather_codes.py`. Service cuaca memakainya untuk cuaca
+saat ini dan riwayat; model tidak menyimpan tabel WMO. Kode lengkapnya ada di
+[weather-service](weather-service.md) bagian **Kode penuh**.

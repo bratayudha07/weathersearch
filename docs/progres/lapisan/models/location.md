@@ -10,6 +10,8 @@ bawah, jadi bisa berdiri sendiri tanpa bergantung pada berkas lain.
 
 ## Isi final
 
+**Taruh di:** `backend/src/weather_search/models/location.py`
+
 ```python
 from pydantic import BaseModel
 

@@ -1,6 +1,7 @@
-# `weather_controller.py` ⬜
+# `weather_controller.py` ✅
 
-**Status:** rencana — berkas belum ditulis (disiapkan 2 Desember 2026)
+**Status:** ✅ terverifikasi 7 Desember 2026 — HTTP 200/404/422 lewat `TestClient`;
+`ruff` bersih, `basedpyright` 0 error
 **Berkas:** `backend/src/weather_search/controllers/weather_controller.py`
 **Panduan langkah:** [`../../../panduan/backend.md`](../../../panduan/backend.md) §8
 **Kontrak:** [`../../../acuan/requirements.md`](../../../acuan/requirements.md) §7
@@ -8,25 +9,52 @@
 Prasyarat: `services/weather_service.py` sudah ada. Aturan lapisan ada di
 [`README.md`](README.md).
 
-## Yang akan dibangun
+## Kode penuh yang dituju
 
-Satu `APIRouter` berisi satu endpoint. Controller tidak menghitung apa pun; ia
-memvalidasi input, memanggil service, lalu menerjemahkan exception menjadi status HTTP.
+**Taruh di:** `backend/src/weather_search/controllers/weather_controller.py`
 
 ```python
-router = APIRouter(prefix="/api")
+"""Endpoint cuaca. Menerjemahkan HTTP <-> service, tanpa aturan bisnis."""
+
+from functools import lru_cache
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from weather_search.clients.weather_api_client import WeatherAPIClient
+from weather_search.exceptions import LocationNotFoundError, WeatherAPIError
+from weather_search.models.weather_report import WeatherReport
+from weather_search.services.weather_service import WeatherService
+
+router = APIRouter(prefix="/api", tags=["weather"])
 
 
 @lru_cache
-def get_weather_service() -> WeatherService: ...
+def get_weather_service() -> WeatherService:
+    """Satu service (dan satu client) untuk seluruh proses."""
+    return WeatherService(WeatherAPIClient())
+
+
+ServiceDep = Annotated[WeatherService, Depends(get_weather_service)]
 
 
 @router.get("/weather", response_model=WeatherReport)
 def search_weather(
-    city: str = Query(..., min_length=2),
-    service: WeatherService = Depends(get_weather_service),
-) -> WeatherReport: ...
+    service: ServiceDep,
+    city: Annotated[str, Query(min_length=2, description="Nama kota")],
+) -> WeatherReport:
+    try:
+        return service.get_weather_report(city)
+    except LocationNotFoundError as exc:
+        raise HTTPException(
+            status_code=404, detail=f"Kota '{city}' tidak ditemukan."
+        ) from exc
+    except WeatherAPIError as exc:
+        raise HTTPException(status_code=502, detail="Gagal mengambil data cuaca.") from exc
 ```
+
+Satu `APIRouter` berisi satu endpoint. Controller tidak menghitung apa pun; ia
+memvalidasi input, memanggil service, lalu menerjemahkan exception menjadi status HTTP.
 
 ## Tiga bagian dan alasannya
 
@@ -49,17 +77,7 @@ objek palsu kelak.
 | `422` | `city` kosong atau < 2 karakter | otomatis oleh `Query(min_length=2)` |
 | `502` | Open-Meteo gagal atau data tidak lengkap | `WeatherAPIError` |
 
-Terjemahan exception:
-
-```python
-    try:
-        return service.get_weather_report(city)
-    except LocationNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=f"Kota '{city}' tidak ditemukan.") from exc
-    except WeatherAPIError as exc:
-        raise HTTPException(status_code=502, detail="Gagal mengambil data cuaca.") from exc
-```
-
+Terjemahan exception ada di blok `try/except` pada kode penuh di atas.
 `from exc` menyimpan penyebab asli. Tanpa itu, log server kehilangan jejak apakah
 masalahnya jaringan, status 4xx, atau data yang tidak lengkap.
 
@@ -73,42 +91,31 @@ masalahnya jaringan, status 4xx, atau data yang tidak lengkap.
 | tidak memakai `Query(min_length=2)` | `?city=` kosong lolos sampai ke geocoding |
 | `HTTPException` dilempar dari service | lapisan bocor; service jadi tahu HTTP |
 
-## Urutan verifikasi
+## Hasil verifikasi (7 Desember 2026)
 
-Endpoint baru bisa di-`curl` **setelah** `main.py` memanggil `include_router`
-(Langkah 6). Sebelum itu, menguji URL ini hanya menghasilkan `404 Not Found` dari
-FastAPI, bukan dari kode kita — jangan salah membaca hasilnya.
+`main.py` sudah memanggil `include_router(router)`. Uji dilakukan dengan
+`fastapi.testclient.TestClient` dan database sementara, bukan `curl`:
 
-Setelah `main.py` dirakit:
+| Permintaan | Hasil |
+| --- | --- |
+| `GET /api/weather?city=Bandung` | `200`, `location.name = "Kota Bandung"`, `daily_history` 7 item |
+| `GET /api/weather?city=zzzzz` | `404`, `{"detail": "Kota 'zzzzz' tidak ditemukan."}` |
+| `GET /api/weather?city=a` | `422` (dari `Query(min_length=2)`) |
+| `GET /docs` | `200`, `GET /api/weather` muncul di OpenAPI |
+| `uv run ruff check .` | `All checks passed!` |
+| `uv run basedpyright` | `0 errors, 0 warnings, 0 notes` |
 
-```bash
-uv run uvicorn weather_search.main:app --reload
-```
-
-```bash
-# 200 — laporan lengkap
-curl -s "http://127.0.0.1:8000/api/weather?city=Bandung" | head -c 300
-
-# 404 — kota tidak ada
-curl -s -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:8000/api/weather?city=zzzzz"
-
-# 422 — city terlalu pendek
-curl -s -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:8000/api/weather?city=a"
-
-# 502 — bukan lewat API asli; uji dengan mematikan internet sementara
-```
-
-Selain `curl`, buka <http://127.0.0.1:8000/docs>: endpoint `GET /api/weather` harus
-muncul dengan parameter `city` dan contoh respons `WeatherReport`.
+`502` belum diuji dengan mematikan internet; jalur kodenya ada di blok `try/except`
+dan sudah diperiksa tipe.
 
 ## Checklist
 
-- [ ] `router` punya `prefix="/api"` dan `tags`
-- [ ] factory service memakai `@lru_cache`
-- [ ] `city` memakai `Query(..., min_length=2)`
-- [ ] `response_model=WeatherReport`
-- [ ] `LocationNotFoundError` -> 404, `WeatherAPIError` -> 502, keduanya `from exc`
-- [ ] tidak ada `httpx`, URL Open-Meteo, atau SQL di berkas ini
-- [ ] `curl` tiga skenario memberi 200 / 404 / 422
-- [ ] `ruff` bersih, `basedpyright` 0 error
-- [ ] status lapisan dan `docs/progres/README.md` diperbarui
+- [x] `router` punya `prefix="/api"` dan `tags`
+- [x] factory service memakai `@lru_cache`
+- [x] `city` memakai `Query(..., min_length=2)`
+- [x] `response_model=WeatherReport`
+- [x] `LocationNotFoundError` -> 404, `WeatherAPIError` -> 502, keduanya `from exc`
+- [x] tidak ada `httpx`, URL Open-Meteo, atau SQL di berkas ini
+- [x] tiga skenario HTTP memberi 200 / 404 / 422 (lewat `TestClient`)
+- [x] `ruff` bersih, `basedpyright` 0 error
+- [x] status lapisan dan `docs/progres/README.md` diperbarui
