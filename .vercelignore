@@ -1,0 +1,24 @@
+# Yang tidak perlu diunggah ke Vercel.
+.git
+.opencode
+.cydonia
+.vscode
+.ruff_cache
+.pytest_cache
+
+# Backend: hanya src + manifest yang dibutuhkan saat build.
+backend/.venv
+backend/.pytest_cache
+backend/.ruff_cache
+backend/tests
+backend/scripts
+backend/local
+
+# Frontend: dependency dan hasil build dibuat ulang di Vercel.
+frontend/node_modules
+frontend/dist
+
+# Dokumentasi dan aset tidak dipakai saat runtime.
+docs
+design-system
+scripts

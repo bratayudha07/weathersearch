@@ -18,6 +18,8 @@ Indeks isi `docs/`. Status pengerjaan **tidak** ditulis di sini — tempatnya di
 | --- | --- |
 | [`panduan/backend.md`](panduan/backend.md) | **Mulai di sini.** Urutan membangun backend, dari model sampai tes |
 | [`panduan/frontend.md`](panduan/frontend.md) | Urutan membangun frontend: diagram hubungan berkas, tipe, fetch, komponen, sampai uji empat skenario |
+| [`panduan/deploy-vercel.md`](panduan/deploy-vercel.md) | Deploy frontend + backend ke satu project Vercel (Services) |
+| [`panduan/pembuktian-oop-crud.md`](panduan/pembuktian-oop-crud.md) | Screenshot carbon-now-cli untuk membuktikan OOP dan CRUD ke dosen |
 | [`../frontend/AGENTS.md`](../frontend/AGENTS.md) | **Kontrak kerja frontend.** Yang diserahkan ke orang/AI lain yang akan menambah komponen; aturan wajib + peta berkas + definisi selesai |
 | [`acuan/requirements.md`](acuan/requirements.md) | Saat butuh nomor FR/NFR, aturan data, atau ruang lingkup |
 | [`acuan/requirements-crud.md`](acuan/requirements-crud.md) | Saat mengerjakan CRUD daftar pantau: skema, endpoint, status kode, aturan penyimpanan |
@@ -26,6 +28,7 @@ Indeks isi `docs/`. Status pengerjaan **tidak** ditulis di sini — tempatnya di
 | [`progres/README.md`](progres/README.md) | Saat ingin tahu apa yang sudah dan belum selesai |
 | [`aset/weathertrack.drawio`](aset/weathertrack.drawio) | Sumber diagram; tiga halaman: **Backend**, **Frontend**, **CRUD (v1.1)** |
 | `aset/weathertrack.png`, `aset/weathertrack-Frontend.drawio.png`, `aset/weathertrack-CRUD.png` | Hasil ekspor tiap halaman, dipakai di laporan dan presentasi |
+| `aset/pembuktian-oop-crud/` | Screenshot kode (carbon-now-cli) sebagai bukti implementasi OOP dan CRUD |
 | `aset/KEL4 OOP.pdf` + `.pptx` | Bahan presentasi kelompok |
 
 ### Mengekspor ulang diagram
