@@ -9,7 +9,7 @@ SQLite lokal untuk daftar pantau.
 - **Deploy** — satu project Vercel: Vite di `/`, FastAPI di `/api/*`
 
 > **Status:** selesai. CRUD daftar pantau, perbandingan cuaca, dan 39 tes backend sudah
-> berjalan. Cara deploy ada di
+> berjalan. Demo: <https://weathersearch-phi.vercel.app/>. Cara deploy ada di
 > [`docs/panduan/deploy-vercel.md`](docs/panduan/deploy-vercel.md).
 
 ## Prasyarat

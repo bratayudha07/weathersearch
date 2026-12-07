@@ -54,6 +54,30 @@ vercel          # preview
 vercel --prod   # produksi
 ```
 
+## Hasil deploy
+
+Deployment 7 Desember 2026: <https://weathersearch-phi.vercel.app/>
+
+Yang sudah diverifikasi langsung ke domain tersebut:
+
+| Cek | Hasil |
+| --- | --- |
+| `GET /` | `200`, halaman Vite termuat |
+| `GET /api/weather?city=Bandung` | `200`, laporan lengkap |
+| `GET /api/weather?city=zzzzz` | `404` |
+| `GET /api/weather?city=a` | `422` |
+| `GET /api/watchlist` | `200`, `[]` |
+| `POST /api/watchlist` (`Bogor`) | `201` |
+| `PATCH /api/watchlist/1` | `200`, label berubah |
+| `DELETE /api/watchlist/1` | `204`, lalu `404` saat diulang |
+| `GET /api/comparison` | `200`; setelah `Bandung` ditambahkan, berisi 1 baris lengkap |
+| `DELETE` item uji | daftar pantau kembali kosong |
+
+Item uji sudah dihapus kembali, jadi daftar pantau di deployment itu kosong saat
+dicek. `GET /docs` perlu rewrite tersendiri karena hanya `/api/*` yang diarahkan ke
+backend; `vercel.json` sudah memuat rewrite `/docs`, `/redoc`, dan `/openapi.json`.
+Jalankan `vercel --prod` lagi setelah menarik perubahan ini.
+
 ## Yang perlu dicek setelah deploy
 
 ```bash
@@ -104,6 +128,7 @@ memakai `setdefault`.
 | --- | --- | --- |
 | Build frontend gagal | versi Node terlalu tua untuk Vite | set Node.js 22.x di Project Settings → General |
 | `/api/...` balas `404` | rewrite tidak terbaca | pastikan `vercel.json` ada di root repo dan service bernama `backend` |
+| `/docs` balas `404` | hanya `/api/*` yang diarahkan ke backend | pastikan rewrite `/docs`, `/redoc`, dan `/openapi.json` ada di `vercel.json` |
 | Function error `ModuleNotFoundError: weather_search` | `src/` tidak ikut ter-bundle | pastikan `backend/vercel_entrypoint.py` ada dan `entrypoint` di `vercel.json` menunjuk `vercel_entrypoint:app` |
 | CRUD error `unable to open database file` | path database tidak writable | pastikan `WEATHER_SEARCH_DB` menunjuk `/tmp/...` |
 | Cuaca gagal `502` | Open-Meteo tidak dapat dihubungi | coba lagi; Vercel butuh akses internet keluar |

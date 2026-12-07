@@ -6,8 +6,9 @@ supaya satu bagian bisa dibaca sendiri tanpa menggulir semuanya.
 
 **Terakhir diperbarui:** 7 Desember 2026
 **Posisi sekarang:** seluruh jalur backend selesai dan teruji, termasuk
-`comparison_controller.py` dan 39 tes otomatis. Berkas deploy Vercel dan screenshot
-pembuktian OOP/CRUD sudah disiapkan; deploy sungguhan belum dijalankan. Frontend
+`comparison_controller.py` dan 39 tes otomatis. Deploy Vercel sudah live di
+<https://weathersearch-phi.vercel.app/> dan screenshot pembuktian OOP/CRUD sudah
+dibuat; rewrite halaman dokumentasi masih menunggu deploy berikutnya. Frontend
 bukan bagian dari catatan ini.
 
 ## Cek tahap
@@ -87,11 +88,13 @@ Vercel dan membuktikan implementasi ke dosen.
 | D1 | `backend/vercel_entrypoint.py` | ✅ | `ruff`/`basedpyright` bersih; `TestClient` lewat entrypoint: `/docs` 200, CRUD 201/200, 4 path OpenAPI |
 | D2 | `backend/requirements.txt` | ✅ | hasil `uv export` tanpa dev/uvicorn; 16 baris paket runtime |
 | D3 | `backend/.python-version` | ✅ | 3.12; `uv sync` + 39 tes lulus di Python 3.12.16 |
-| D4 | `vercel.json` + `.vercelignore` | 🟨 | JSON valid dan struktur service benar; belum pernah `vercel deploy` sungguhan (butuh akun Vercel) |
+| D4 | `vercel.json` + `.vercelignore` | ✅ | deploy live <https://weathersearch-phi.vercel.app/>: `/` 200, cuaca 200/404/422, CRUD 201/200/204/404; item uji dihapus |
 | D5 | `docs/aset/pembuktian-oop-crud/` (11 PNG) | ✅ | dibuat `scripts/buat-screenshot-carbon.py` dari kode repo; peta gambar ada di [`../panduan/pembuktian-oop-crud.md`](../panduan/pembuktian-oop-crud.md) |
+| D6 | rewrite `/docs`, `/redoc`, `/openapi.json` | 🟨 | ditambahkan setelah deploy pertama; menunggu `vercel --prod` berikutnya |
 
-Status D4 sengaja 🟨: konfigurasi belum diuji di Vercel. Jangan ubah menjadi ✅
-sebelum `vercel` benar-benar dijalankan dan domain hasil deploy dibuka.
+Status D4 ✅ karena deployment benar-benar dibuka dan diuji. Status D6 sengaja 🟨
+sampai rewrite dokumentasi ikut ter-deploy. Jangan menandai ✅ berdasarkan pembacaan
+`vercel.json` saja.
 
 ## Urutan pengerjaan
 
