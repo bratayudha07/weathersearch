@@ -25,3 +25,5 @@ node_modules/
 # Alat bantu lokal (tidak di-commit)
 # Isinya backend tiruan, data contoh, atau skrip sekali pakai.
 /backend/local/
+# Mock backend untuk demo frontend tanpa internet; bukan bagian package.
+/backend/scripts/
